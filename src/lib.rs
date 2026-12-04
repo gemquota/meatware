@@ -165,4 +165,34 @@ mod tests {
         w.create_relation("link",vec![Endpoint::Entity(id)]).unwrap();
         assert_eq!(w.retire_entity(id),Err(Error::ReferencedEntity(id)));
     }
+
+    #[test] fn transaction_batch_commits_atomically() {
+        let mut e = Engine::default();
+        e.propose(Mutation::CreateEntity);
+        e.propose(Mutation::CreateEntity);
+        e.validate_pending().unwrap();
+        let record = e.commit_pending().unwrap().clone();
+        assert_eq!(record.revision, 1);
+        assert_eq!(record.entity_count, 2);
+        assert_eq!(e.history().len(), 1);
+        assert!(e.pending().is_empty());
+    }
+    #[test] fn invalid_transaction_leaves_world_and_history_unchanged() {
+        let mut e = Engine::default();
+        e.propose(Mutation::CreateEntity);
+        e.propose(Mutation::RetireEntity { id: 999 });
+        assert!(e.commit_pending().is_err());
+        assert_eq!(e.world().counts(), (0, 0, 0));
+        assert!(e.history().is_empty());
+        assert_eq!(e.pending().len(), 2);
+    }
+    #[test] fn relation_batch_uses_prior_staged_entities() {
+        let mut e = Engine::default();
+        e.propose(Mutation::CreateEntity);
+        e.propose(Mutation::CreateEntity);
+        e.propose(Mutation::CreateRelation { kind: "pair".into(), endpoints: vec![Endpoint::Entity(1), Endpoint::Entity(2)] });
+        e.commit_pending().unwrap();
+        assert_eq!(e.world().counts(), (2, 1, 0));
+    }
+
 }
