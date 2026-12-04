@@ -87,6 +87,62 @@ impl World {
     pub fn counts(&self) -> (usize, usize, usize) { (self.entities.len(), self.relations.len(), self.retired.len()) }
 }
 
+
+/// A mutation is data until a complete batch validates against a candidate world.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Mutation {
+    CreateEntity,
+    CreateRelation { kind: String, endpoints: Vec<Endpoint> },
+    SetEntityProperty { id: Id, key: String, value: Value },
+    RetireEntity { id: Id },
+}
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CommitRecord { pub revision: u64, pub mutation_count: usize, pub entity_count: usize, pub relation_count: usize }
+#[derive(Clone, Debug, PartialEq)]
+pub enum TransactionError { World(Error), EmptyBatch, RevisionExhausted }
+
+/// Sequential reference transaction engine. Failed batches leave world and history unchanged.
+#[derive(Clone, Debug, Default)]
+pub struct Engine {
+    world: World,
+    pending: Vec<Mutation>,
+    history: Vec<CommitRecord>,
+}
+impl Engine {
+    pub fn world(&self) -> &World { &self.world }
+    pub fn pending(&self) -> &[Mutation] { &self.pending }
+    pub fn history(&self) -> &[CommitRecord] { &self.history }
+    pub fn propose(&mut self, mutation: Mutation) { self.pending.push(mutation); }
+    pub fn discard_pending(&mut self) { self.pending.clear(); }
+    pub fn validate_pending(&self) -> Result<(), TransactionError> {
+        if self.pending.is_empty() { return Err(TransactionError::EmptyBatch); }
+        let mut candidate = self.world.clone();
+        for mutation in &self.pending { Self::apply(&mut candidate, mutation.clone()).map_err(TransactionError::World)?; }
+        Ok(())
+    }
+    pub fn commit_pending(&mut self) -> Result<&CommitRecord, TransactionError> {
+        if self.pending.is_empty() { return Err(TransactionError::EmptyBatch); }
+        let revision = (self.history.len() as u64).checked_add(1).ok_or(TransactionError::RevisionExhausted)?;
+        let mut candidate = self.world.clone();
+        for mutation in &self.pending { Self::apply(&mut candidate, mutation.clone()).map_err(TransactionError::World)?; }
+        let (entity_count, relation_count, _) = candidate.counts();
+        let record = CommitRecord { revision, mutation_count: self.pending.len(), entity_count, relation_count };
+        self.world = candidate;
+        self.pending.clear();
+        self.history.push(record);
+        Ok(self.history.last().expect("record was just appended"))
+    }
+    fn apply(world: &mut World, mutation: Mutation) -> Result<(), Error> {
+        match mutation {
+            Mutation::CreateEntity => { world.create_entity()?; }
+            Mutation::CreateRelation { kind, endpoints } => { world.create_relation(kind, endpoints)?; }
+            Mutation::SetEntityProperty { id, key, value } => world.set_entity_property(id, key, value)?,
+            Mutation::RetireEntity { id } => world.retire_entity(id)?,
+        }
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
