@@ -22,7 +22,7 @@ impl Value {
 pub enum Endpoint { Entity(Id), Relation(Id) }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Entity { pub id: Id, pub properties: BTreeMap<String, Value> }
+pub struct Entity { pub id: Id, pub kind: String, pub properties: BTreeMap<String, Value> }
 #[derive(Clone, Debug, PartialEq)]
 pub struct Relation {
     pub id: Id, pub kind: String, pub endpoints: Vec<Endpoint>,
@@ -46,9 +46,12 @@ impl World {
         self.next_id = self.next_id.checked_add(1).ok_or(Error::ExhaustedIds)?;
         Ok(self.next_id)
     }
-    pub fn create_entity(&mut self) -> Result<Id, Error> {
+    pub fn create_entity(&mut self) -> Result<Id, Error> { self.create_typed_entity("entity") }
+    pub fn create_typed_entity(&mut self, kind: impl Into<String>) -> Result<Id, Error> {
+        let kind = kind.into();
+        if kind.trim().is_empty() { return Err(Error::InvalidValue); }
         let id = self.allocate()?;
-        self.entities.insert(id, Entity { id, properties: BTreeMap::new() });
+        self.entities.insert(id, Entity { id, kind, properties: BTreeMap::new() });
         Ok(id)
     }
     pub fn create_relation(&mut self, kind: impl Into<String>, endpoints: Vec<Endpoint>) -> Result<Id, Error> {
@@ -80,7 +83,15 @@ impl World {
         self.retired.insert(id);
         Ok(())
     }
+    pub fn set_relation_property(&mut self, id: Id, key: impl Into<String>, value: Value) -> Result<(), Error> {
+        if !value.validate() { return Err(Error::InvalidValue); }
+        let relation = self.relations.get_mut(&id).ok_or_else(|| Error::MissingEndpoint(Endpoint::Relation(id)))?;
+        relation.properties.insert(key.into(), value);
+        Ok(())
+    }
     pub fn entity(&self, id: Id) -> Option<&Entity> { self.entities.get(&id) }
+    pub fn entity_properties(&self, id: Id) -> Option<&BTreeMap<String, Value>> { self.entities.get(&id).map(|e| &e.properties) }
+    pub fn relation_properties(&self, id: Id) -> Option<&BTreeMap<String, Value>> { self.relations.get(&id).map(|r| &r.properties) }
     pub fn relation(&self, id: Id) -> Option<&Relation> { self.relations.get(&id) }
     pub fn entities(&self) -> impl Iterator<Item=&Entity> { self.entities.values() }
     pub fn relations(&self) -> impl Iterator<Item=&Relation> { self.relations.values() }
@@ -146,6 +157,19 @@ impl Engine {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test] fn typed_entities_and_multi_property_inspection() {
+        let mut w=World::default(); let id=w.create_typed_entity("organism").unwrap();
+        w.set_entity_property(id,"energy",Value::Number(12.5)).unwrap();
+        w.set_entity_property(id,"age",Value::Integer(3)).unwrap();
+        assert_eq!(w.entity(id).unwrap().kind,"organism");
+        assert_eq!(w.entity_properties(id).unwrap().len(),2);
+    }
+    #[test] fn relation_properties_are_inspectable() {
+        let mut w=World::default(); let a=w.create_entity().unwrap();
+        let r=w.create_relation("contains",vec![Endpoint::Entity(a)]).unwrap();
+        w.set_relation_property(r,"weight",Value::Number(0.75)).unwrap();
+        assert_eq!(w.relation_properties(r).unwrap().len(),1);
+    }
     #[test] fn relations_can_reference_relations() {
         let mut w=World::default(); let a=w.create_entity().unwrap(); let b=w.create_entity().unwrap();
         let r=w.create_relation("pair",vec![Endpoint::Entity(a),Endpoint::Entity(b)]).unwrap();
