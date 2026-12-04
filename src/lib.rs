@@ -92,6 +92,21 @@ impl World {
     pub fn entity(&self, id: Id) -> Option<&Entity> { self.entities.get(&id) }
     pub fn entity_properties(&self, id: Id) -> Option<&BTreeMap<String, Value>> { self.entities.get(&id).map(|e| &e.properties) }
     pub fn relation_properties(&self, id: Id) -> Option<&BTreeMap<String, Value>> { self.relations.get(&id).map(|r| &r.properties) }
+    /// Returns all nested relations reachable from this relation.
+    pub fn nested_relation_closure(&self, root: Id) -> Option<BTreeSet<Id>> {
+        if !self.relations.contains_key(&root) { return None; }
+        let mut found=BTreeSet::new(); let mut stack=vec![root];
+        while let Some(id)=stack.pop() {
+            if let Some(relation)=self.relations.get(&id) {
+                for endpoint in &relation.endpoints {
+                    if let Endpoint::Relation(child)=endpoint {
+                        if found.insert(*child) { stack.push(*child); }
+                    }
+                }
+            }
+        }
+        Some(found)
+    }
     pub fn relation(&self, id: Id) -> Option<&Relation> { self.relations.get(&id) }
     pub fn entities(&self) -> impl Iterator<Item=&Entity> { self.entities.values() }
     pub fn relations(&self) -> impl Iterator<Item=&Relation> { self.relations.values() }
@@ -157,6 +172,13 @@ impl Engine {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test] fn nested_relation_closure_traverses_multiple_levels() {
+        let mut w=World::default(); let a=w.create_entity().unwrap();
+        let inner=w.create_relation("inner",vec![Endpoint::Entity(a)]).unwrap();
+        let middle=w.create_relation("middle",vec![Endpoint::Relation(inner)]).unwrap();
+        let outer=w.create_relation("outer",vec![Endpoint::Relation(middle)]).unwrap();
+        assert_eq!(w.nested_relation_closure(outer).unwrap(),BTreeSet::from([inner,middle]));
+    }
     #[test] fn typed_entities_and_multi_property_inspection() {
         let mut w=World::default(); let id=w.create_typed_entity("organism").unwrap();
         w.set_entity_property(id,"energy",Value::Number(12.5)).unwrap();
