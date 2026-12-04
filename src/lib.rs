@@ -21,6 +21,22 @@ impl Value {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Endpoint { Entity(Id), Relation(Id) }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PropertyType { Null, Bool, Integer, Number, Text, Sequence, Map }
+impl PropertyType {
+    fn accepts(self, value: &Value) -> bool {
+        matches!((self, value),
+            (Self::Null, Value::Null) | (Self::Bool, Value::Bool(_)) |
+            (Self::Integer, Value::Integer(_)) | (Self::Number, Value::Number(_) | Value::Integer(_)) |
+            (Self::Text, Value::Text(_)) | (Self::Sequence, Value::Sequence(_)) |
+            (Self::Map, Value::Map(_)))
+    }
+}
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PropertyRule { pub value_type: PropertyType, pub required: bool }
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct EntitySchema { pub properties: BTreeMap<String, PropertyRule> }
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Entity { pub id: Id, pub kind: String, pub properties: BTreeMap<String, Value> }
 #[derive(Clone, Debug, PartialEq)]
@@ -31,7 +47,7 @@ pub struct Relation {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Error {
     ExhaustedIds, MissingEndpoint(Endpoint), DuplicateEndpoint(Endpoint),
-    InvalidValue, ReferencedEntity(Id),
+    InvalidValue, InvalidSchema, SchemaViolation { entity: Id, property: String }, ReferencedEntity(Id),
 }
 
 #[derive(Clone, Debug, Default)]
@@ -40,11 +56,46 @@ pub struct World {
     entities: BTreeMap<Id, Entity>,
     relations: BTreeMap<Id, Relation>,
     retired: BTreeSet<Id>,
+    schemas: BTreeMap<String, EntitySchema>,
 }
 impl World {
     fn allocate(&mut self) -> Result<Id, Error> {
         self.next_id = self.next_id.checked_add(1).ok_or(Error::ExhaustedIds)?;
         Ok(self.next_id)
+    }
+    pub fn register_schema(&mut self, kind: impl Into<String>, schema: EntitySchema) -> Result<(), Error> {
+        let kind=kind.into();
+        if kind.trim().is_empty() || schema.properties.keys().any(|k| k.trim().is_empty()) ||
+            self.schemas.contains_key(&kind) { return Err(Error::InvalidSchema); }
+        for entity in self.entities.values().filter(|e| e.kind == kind) {
+            Self::validate_entity_against(entity, &schema)?;
+        }
+        self.schemas.insert(kind, schema);
+        Ok(())
+    }
+    fn validate_entity_against(entity: &Entity, schema: &EntitySchema) -> Result<(), Error> {
+        for (key, value) in &entity.properties {
+            let Some(rule)=schema.properties.get(key) else {
+                return Err(Error::SchemaViolation { entity: entity.id, property: key.clone() });
+            };
+            if !rule.value_type.accepts(value) {
+                return Err(Error::SchemaViolation { entity: entity.id, property: key.clone() });
+            }
+        }
+        for (key, rule) in &schema.properties {
+            if rule.required && !entity.properties.contains_key(key) {
+                return Err(Error::SchemaViolation { entity: entity.id, property: key.clone() });
+            }
+        }
+        Ok(())
+    }
+    pub fn validate_schemas(&self) -> Result<(), Error> {
+        for entity in self.entities.values() {
+            if let Some(schema)=self.schemas.get(&entity.kind) {
+                Self::validate_entity_against(entity, schema)?;
+            }
+        }
+        Ok(())
     }
     pub fn create_entity(&mut self) -> Result<Id, Error> { self.create_typed_entity("entity") }
     pub fn create_typed_entity(&mut self, kind: impl Into<String>) -> Result<Id, Error> {
@@ -70,8 +121,17 @@ impl World {
     }
     pub fn set_entity_property(&mut self, id: Id, key: impl Into<String>, value: Value) -> Result<(), Error> {
         if !value.validate() { return Err(Error::InvalidValue); }
-        let entity = self.entities.get_mut(&id).ok_or_else(|| Error::MissingEndpoint(Endpoint::Entity(id)))?;
-        entity.properties.insert(key.into(), value);
+        let key=key.into();
+        let entity = self.entities.get(&id).ok_or_else(|| Error::MissingEndpoint(Endpoint::Entity(id)))?;
+        if let Some(schema)=self.schemas.get(&entity.kind) {
+            let Some(rule)=schema.properties.get(&key) else {
+                return Err(Error::SchemaViolation { entity: id, property: key });
+            };
+            if !rule.value_type.accepts(&value) {
+                return Err(Error::SchemaViolation { entity: id, property: key });
+            }
+        }
+        self.entities.get_mut(&id).expect("entity checked above").properties.insert(key, value);
         Ok(())
     }
     pub fn retire_entity(&mut self, id: Id) -> Result<(), Error> {
@@ -118,6 +178,7 @@ impl World {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Mutation {
     CreateEntity,
+    CreateTypedEntity { kind: String },
     CreateRelation { kind: String, endpoints: Vec<Endpoint> },
     SetEntityProperty { id: Id, key: String, value: Value },
     RetireEntity { id: Id },
@@ -144,6 +205,7 @@ impl Engine {
         if self.pending.is_empty() { return Err(TransactionError::EmptyBatch); }
         let mut candidate = self.world.clone();
         for mutation in &self.pending { Self::apply(&mut candidate, mutation.clone()).map_err(TransactionError::World)?; }
+        candidate.validate_schemas().map_err(TransactionError::World)?;
         Ok(())
     }
     pub fn commit_pending(&mut self) -> Result<&CommitRecord, TransactionError> {
@@ -151,6 +213,7 @@ impl Engine {
         let revision = (self.history.len() as u64).checked_add(1).ok_or(TransactionError::RevisionExhausted)?;
         let mut candidate = self.world.clone();
         for mutation in &self.pending { Self::apply(&mut candidate, mutation.clone()).map_err(TransactionError::World)?; }
+        candidate.validate_schemas().map_err(TransactionError::World)?;
         let (entity_count, relation_count, _) = candidate.counts();
         let record = CommitRecord { revision, mutation_count: self.pending.len(), entity_count, relation_count };
         self.world = candidate;
@@ -161,6 +224,7 @@ impl Engine {
     fn apply(world: &mut World, mutation: Mutation) -> Result<(), Error> {
         match mutation {
             Mutation::CreateEntity => { world.create_entity()?; }
+            Mutation::CreateTypedEntity { kind } => { world.create_typed_entity(kind)?; }
             Mutation::CreateRelation { kind, endpoints } => { world.create_relation(kind, endpoints)?; }
             Mutation::SetEntityProperty { id, key, value } => world.set_entity_property(id, key, value)?,
             Mutation::RetireEntity { id } => world.retire_entity(id)?,
@@ -172,6 +236,32 @@ impl Engine {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test] fn schemas_enforce_types_required_fields_and_atomic_commit() {
+        let mut world=World::default();
+        let mut schema=EntitySchema::default();
+        schema.properties.insert("energy".into(),PropertyRule { value_type:PropertyType::Number, required:true });
+        schema.properties.insert("name".into(),PropertyRule { value_type:PropertyType::Text, required:false });
+        world.register_schema("organism",schema).unwrap();
+        let id=world.create_typed_entity("organism").unwrap();
+        assert_eq!(world.set_entity_property(id,"energy",Value::Text("high".into())),Err(Error::SchemaViolation { entity:id, property:"energy".into() }));
+        world.set_entity_property(id,"energy",Value::Number(4.0)).unwrap();
+        world.set_entity_property(id,"name",Value::Text("cell".into())).unwrap();
+        assert!(world.validate_schemas().is_ok());
+        assert_eq!(world.set_entity_property(id,"unknown",Value::Bool(true)),Err(Error::SchemaViolation { entity:id, property:"unknown".into() }));
+    }
+    #[test] fn transaction_rejects_incomplete_schema_entity_without_partial_commit() {
+        let mut e=Engine::default();
+        let mut schema=EntitySchema::default();
+        schema.properties.insert("energy".into(),PropertyRule { value_type:PropertyType::Number, required:true });
+        e.world.register_schema("organism",schema).unwrap();
+        e.propose(Mutation::CreateTypedEntity { kind:"organism".into() });
+        assert!(e.commit_pending().is_err());
+        assert_eq!(e.world().counts(),(0,0,0));
+        e.discard_pending();
+        e.propose(Mutation::CreateTypedEntity { kind:"organism".into() });
+        e.propose(Mutation::SetEntityProperty { id:1,key:"energy".into(),value:Value::Number(2.0) });
+        assert!(e.commit_pending().is_ok());
+    }
     #[test] fn nested_relation_closure_traverses_multiple_levels() {
         let mut w=World::default(); let a=w.create_entity().unwrap();
         let inner=w.create_relation("inner",vec![Endpoint::Entity(a)]).unwrap();
