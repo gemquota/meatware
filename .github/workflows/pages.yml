@@ -1,9 +1,9 @@
-name: Publish comparison site
+name: Publish Meatware primary release
 on:
   push:
     branches: [main]
     paths:
-      - 'comparison-site/**'
+      - 'index.html'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
@@ -20,16 +20,13 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
         with:
           enablement: true
-      - name: Upload static site
-        uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v3
         with:
-          path: comparison-site
-      - name: Deploy to GitHub Pages
+          path: .
+      - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
