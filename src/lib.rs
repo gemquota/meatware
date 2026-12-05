@@ -174,6 +174,22 @@ impl World {
 }
 
 
+/// Conditions are evaluated against one immutable world snapshot.
+#[derive(Clone, Debug, PartialEq)]
+pub enum RuleCondition {
+    EntityExists { id: Id },
+    PropertyEquals { id: Id, key: String, value: Value },
+}
+#[derive(Clone, Debug, PartialEq)]
+pub struct Rule {
+    pub id: u64,
+    pub priority: i32,
+    pub condition: RuleCondition,
+    pub mutation: Mutation,
+}
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RuleError { DuplicateId(u64) }
+
 /// A mutation is data until a complete batch validates against a candidate world.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Mutation {
@@ -199,6 +215,25 @@ impl Engine {
     pub fn world(&self) -> &World { &self.world }
     pub fn pending(&self) -> &[Mutation] { &self.pending }
     pub fn history(&self) -> &[CommitRecord] { &self.history }
+    /// Evaluate rules in ascending (priority, id) order against the same world snapshot.
+    /// The returned mutations are not applied; callers explicitly stage and commit them.
+    pub fn evaluate_rules(&self, rules: &[Rule]) -> Result<Vec<Mutation>, RuleError> {
+        let mut ordered: Vec<&Rule> = rules.iter().collect();
+        ordered.sort_by_key(|rule| (rule.priority, rule.id));
+        for pair in ordered.windows(2) {
+            if pair[0].id == pair[1].id { return Err(RuleError::DuplicateId(pair[0].id)); }
+        }
+        let mut output = Vec::new();
+        for rule in ordered {
+            let matches = match &rule.condition {
+                RuleCondition::EntityExists { id } => self.world.entity(*id).is_some(),
+                RuleCondition::PropertyEquals { id, key, value } =>
+                    self.world.entity(*id).and_then(|e| e.properties.get(key)) == Some(value),
+            };
+            if matches { output.push(rule.mutation.clone()); }
+        }
+        Ok(output)
+    }
     pub fn propose(&mut self, mutation: Mutation) { self.pending.push(mutation); }
     pub fn discard_pending(&mut self) { self.pending.clear(); }
     pub fn validate_pending(&self) -> Result<(), TransactionError> {
@@ -236,6 +271,26 @@ impl Engine {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test] fn rule_evaluation_is_deterministic_across_input_order() {
+        let mut engine=Engine::default();
+        engine.propose(Mutation::CreateEntity);
+        engine.commit_pending().unwrap();
+        let rules=vec![
+            Rule { id:20, priority:2, condition:RuleCondition::EntityExists { id:1 }, mutation:Mutation::SetEntityProperty { id:1,key:"b".into(),value:Value::Integer(2) } },
+            Rule { id:10, priority:1, condition:RuleCondition::PropertyEquals { id:1,key:"ready".into(),value:Value::Bool(true) }, mutation:Mutation::SetEntityProperty { id:1,key:"a".into(),value:Value::Integer(1) } },
+            Rule { id:30, priority:2, condition:RuleCondition::EntityExists { id:999 }, mutation:Mutation::CreateEntity },
+        ];
+        let forward=engine.evaluate_rules(&rules).unwrap();
+        let reversed:Vec<Rule>=rules.iter().cloned().rev().collect();
+        assert_eq!(forward,engine.evaluate_rules(&reversed).unwrap());
+        assert_eq!(forward.len(),1);
+        assert!(engine.pending().is_empty());
+    }
+    #[test] fn duplicate_rule_ids_are_rejected() {
+        let engine=Engine::default();
+        let rule=Rule { id:1,priority:0,condition:RuleCondition::EntityExists { id:1 },mutation:Mutation::CreateEntity };
+        assert_eq!(engine.evaluate_rules(&[rule.clone(),rule]),Err(RuleError::DuplicateId(1)));
+    }
     #[test] fn schemas_enforce_types_required_fields_and_atomic_commit() {
         let mut world=World::default();
         let mut schema=EntitySchema::default();
