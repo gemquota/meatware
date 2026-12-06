@@ -1,3 +1,4 @@
+pub mod research;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub type Id = u64;
