@@ -1,6 +1,6 @@
 //! Additional deterministic research primitives for milestones 006–009.
 use std::collections::{BTreeMap, BTreeSet};
-use crate::{Engine, Mutation, ScalarField, Error as WorldError};
+use crate::{Engine, Mutation};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct ReplayBatch { pub revision: u64, pub mutations: Vec<Mutation> }
