@@ -79,3 +79,8 @@ Track each milestone in its own change set and record:
 5. known gaps.
 
 Do not mark a milestone complete until all applicable evidence exists. The first ten increments establish the foundations; 011–020 investigate emergence; 021–030 establish hybrid coupling; 031–040 investigate adaptive and intelligence-like behaviour; 041–050 build the research platform.
+
+
+## Implementation status (2026-12-11)
+
+Milestones 001–020 have Rust implementations in both tracks and dedicated CI coverage. Milestones 010–020 currently provide experiment/benchmark records, differentiation metrics, adaptive coupling, competition, order/interaction measures, multiscale aggregation, inheritance/selection, environmental feedback and collective statistics. Browser prototypes display this status but are not yet integrated with the Rust APIs.
