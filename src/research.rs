@@ -132,7 +132,7 @@ pub struct Competition { pub resource:f64,pub demand_a:f64,pub demand_b:f64 }
 impl Competition {
  pub fn shares(&self)->Result<(f64,f64),&'static str>{if [self.resource,self.demand_a,self.demand_b].iter().any(|v|!v.is_finite()||*v<0.0){return Err("invalid competition")}let total=self.demand_a+self.demand_b;if total==0.0{return Ok((0.0,0.0))}Ok((self.resource*self.demand_a/total,self.resource*self.demand_b/total))}
 }
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct InteractionGraph { pub adjacency:BTreeMap<u64,BTreeSet<u64>> }
 impl InteractionGraph {
  pub fn connect(&mut self,a:u64,b:u64){if a!=b{self.adjacency.entry(a).or_default().insert(b);self.adjacency.entry(b).or_default().insert(a);}}
