@@ -1,7 +1,7 @@
 (()=>{"use strict";
 const $=id=>document.getElementById(id),canvas=$("world"),ctx=canvas.getContext("2d"),logEl=$("events");
 let seed=Number($("seed").value)||42,rng,agents=[],food=[],links=[],tick=0,running=true,selected=null,last=0,raf=0;
-const rand=()=>{let t=rng+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+const rand=()=>rng()/4294967296;
 const randSeed=s=>()=>{let t=s+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return(t^t>>>14)>>>0};
 const W=900,H=540,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function note(s){let d=document.createElement("div");d.textContent="T"+tick+" · "+s;logEl.prepend(d);while(logEl.children.length>40)logEl.lastChild.remove()}
