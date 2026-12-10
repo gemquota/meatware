@@ -39,5 +39,7 @@ $("save").onclick=()=>{localStorage.setItem("meatware-world",exportState());note
 $("export").onclick=()=>{let a=document.createElement("a"),u=URL.createObjectURL(new Blob([exportState()],{type:"application/json"}));a.href=u;a.download="meatware-discrete-world.json";a.click();URL.revokeObjectURL(u)};
 $("import").onclick=()=>$("file").click();$("file").onchange=async e=>{try{importState(JSON.parse(await e.target.files[0].text()));note("Imported world checkpoint")}catch(err){note("Import rejected: "+err.message)}};
 canvas.addEventListener("pointerdown",e=>{let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H,best=20,hit=null;for(const a of agents){let dx=a.x-x,dy=a.y-y,d=dx*dx+dy*dy;if(d<best*best){best=Math.sqrt(d);hit=a.id}}selected=hit;render()});
-$("fullscreen").onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()};\ndocument.addEventListener("keydown",e=>{if(e.code==="Space"&&e.target.tagName!=="INPUT"){e.preventDefault();$("toggle").click()}if(e.key.toLowerCase()==="n")$("step").click()});\nwindow.addEventListener("resize",resize);reset();resize();requestAnimationFrame(frame);
+$("fullscreen").onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()};
+document.addEventListener("keydown",e=>{if(e.code==="Space"&&e.target.tagName!=="INPUT"){e.preventDefault();$("toggle").click()}if(e.key.toLowerCase()==="n")$("step").click()});
+window.addEventListener("resize",resize);reset();resize();requestAnimationFrame(frame);
 })();
