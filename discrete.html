@@ -3,7 +3,7 @@
 </style></head><body><canvas id="world" width="900" height="540"></canvas>
 <div class="top"><div><div class="eyebrow">MEATWARE / ENTITY-RELATION ARCHITECTURE</div><h1>DISCRETE ECOLOGY</h1><div class="muted" style="font-size:9px">Predator-prey ecology · resource cycles · inheritance · local rules</div></div><span class="chip" id="runstate">RUNNING</span></div>
 <div class="stats"><div class="stat"><b id="count">0</b><small>POPULATION</small></div><div class="stat"><b id="resources">0</b><small>RESOURCES</small></div><div class="stat"><b id="predators">0</b><small>PREDATORS</small></div><div class="stat"><b id="relations">0</b><small>LINEAGE EDGES</small></div><div class="stat"><b id="generation">0</b><small>TICKS</small></div></div>
-<div class="dock"><div class="panel"><div class="actions"><button class="primary" id="toggle">Pause</button><button id="step">Step</button><button id="reset">Reset</button><button id="spawn">+ Agent</button></div><div class="inspect" id="inspect">Select an agent to inspect its phenotype.</div></div>
+<div class="dock"><div class="panel"><div class="actions"><button class="primary" id="toggle">Pause</button><button id="fullscreen">Fullscreen</button><button id="step">Step</button><button id="reset">Reset</button><button id="spawn">+ Agent</button></div><div class="inspect" id="inspect">Select an agent to inspect its phenotype.</div></div>
 <div class="panel"><details><summary>ECOLOGY PARAMETERS + CHECKPOINTS ⌄</summary><div class="controls">
 <div class="control"><label>Population <output id="populationOut">80</output></label><input id="population" type="range" min="10" max="220" value="80"></div>
 <div class="control"><label>Neighbour radius <output id="radiusOut">64</output></label><input id="radius" type="range" min="20" max="150" value="64"></div>
@@ -13,4 +13,4 @@
 <div class="control"><label>Mutation <output id="mutationOut">0.12</output></label><input id="mutation" type="range" min="0" max=".5" step=".01" value=".12"></div>
 <div class="control full"><label>Seed</label><input id="seed" type="number" value="42" min="1" max="999999"></div>
 </div><div class="actions" style="margin-top:9px"><button id="save">Save</button><button id="load">Load</button><button id="export">Export JSON</button><button id="import">Import JSON</button><input id="file" type="file" accept="application/json" hidden></div><div class="log" id="events"></div></details><div class="tools"><a href="https://github.com/gemquota/meatware">SOURCE ↗</a></div></div></div>
-<script src="app.js?v=immersive-05"></script></body></html>
+<script src="app.js?v=immersive-06"></script></body></html>
