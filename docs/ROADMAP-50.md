@@ -84,3 +84,8 @@ Do not mark a milestone complete until all applicable evidence exists. The first
 ## Implementation status (2026-12-11)
 
 Milestones 001–020 have Rust implementations in both tracks and dedicated CI coverage. Milestones 010–020 currently provide experiment/benchmark records, differentiation metrics, adaptive coupling, competition, order/interaction measures, multiscale aggregation, inheritance/selection, environmental feedback and collective statistics. Browser prototypes display this status but are not yet integrated with the Rust APIs.
+
+
+## Implementation status (2026-12-11, milestones 021–050)
+
+A shared deterministic research-platform module now provides hybrid observation/entity-field exchange records, bounded coupling contracts, hybrid snapshots and scheduling, conservation audits, spatial projection, ordered event logs and experiment validation (021–030); bounded memory, perception filtering, validated action proposals, goals, online model updates, prediction/counterfactual records, typed signal routing, weighted collective decisions and evaluation/ablation primitives (031–040); plugin descriptors, versioned schemas, experiment plans/queues, deterministic batches, performance/scale measurements, run comparison, hypothesis checks, parameter sweeps, audit reports and platform manifests (041–050). These are library primitives with unit tests. They do not constitute a fully integrated hybrid runtime, parallel execution engine, or deployed browser research environment.
