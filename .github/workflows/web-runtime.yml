@@ -26,7 +26,7 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
           const html = fs.readFileSync(process.env.SIM_HTML, 'utf8');
-          const missing = process.env.REQUIRED_IDS.split(/\\s+/).filter(id => !html.includes('id="' + id + '"'));
+          const missing = process.env.REQUIRED_IDS.split(/\s+/).filter(id => !html.includes('id="' + id + '"'));
           if (missing.length) throw new Error('Missing runtime controls: ' + missing.join(', '));
           if (!html.includes('app.js?v=')) throw new Error('Versioned runtime script missing');
           console.log('Browser runtime syntax and page contract passed.');
