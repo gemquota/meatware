@@ -110,6 +110,49 @@ impl Genome {
     }
 }
 
+
+/// 010–020: integrated experimental and adaptive discrete-world primitives.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ExperimentResult { pub seed:u64, pub steps:u64, pub metrics:BTreeMap<String,f64> }
+impl ExperimentResult {
+ pub fn new(seed:u64,steps:u64,metrics:BTreeMap<String,f64>)->Result<Self,&'static str>{if metrics.is_empty()||metrics.iter().any(|(k,v)|k.trim().is_empty()||!v.is_finite()){return Err("invalid experiment metrics")}Ok(Self{seed,steps,metrics})}
+}
+#[derive(Clone, Debug, PartialEq)]
+pub struct TraitVector { pub values:Vec<f64> }
+impl TraitVector {
+ pub fn distance(&self,other:&Self)->Result<f64,&'static str>{if self.values.len()!=other.values.len()||self.values.iter().chain(&other.values).any(|v|!v.is_finite()){return Err("incompatible traits")}Ok(self.values.iter().zip(&other.values).map(|(a,b)|(a-b).powi(2)).sum::<f64>().sqrt())}
+}
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct AdaptiveCoupling { pub strength:f64,pub learning_rate:f64,pub minimum:f64,pub maximum:f64 }
+impl AdaptiveCoupling {
+ pub fn update(&mut self,observed:f64,target:f64)->Result<f64,&'static str>{if [self.strength,self.learning_rate,self.minimum,self.maximum,observed,target].iter().any(|v|!v.is_finite())||self.minimum>self.maximum||self.learning_rate<0.0{return Err("invalid coupling parameters")}self.strength=(self.strength+self.learning_rate*(target-observed)).clamp(self.minimum,self.maximum);Ok(self.strength)}
+}
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Competition { pub resource:f64,pub demand_a:f64,pub demand_b:f64 }
+impl Competition {
+ pub fn shares(&self)->Result<(f64,f64),&'static str>{if [self.resource,self.demand_a,self.demand_b].iter().any(|v|!v.is_finite()||*v<0.0){return Err("invalid competition")}let total=self.demand_a+self.demand_b;if total==0.0{return Ok((0.0,0.0))}Ok((self.resource*self.demand_a/total,self.resource*self.demand_b/total))}
+}
+#[derive(Clone, Debug, PartialEq)]
+pub struct InteractionGraph { pub adjacency:BTreeMap<u64,BTreeSet<u64>> }
+impl InteractionGraph {
+ pub fn connect(&mut self,a:u64,b:u64){if a!=b{self.adjacency.entry(a).or_default().insert(b);self.adjacency.entry(b).or_default().insert(a);}}
+ pub fn degree(&self,id:u64)->usize{self.adjacency.get(&id).map_or(0,BTreeSet::len)}
+}
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ScaleAggregate { pub fine_count:u64,pub coarse_count:u64,pub mean:f64 }
+impl ScaleAggregate { pub fn from_values(values:&[f64],group_size:usize)->Result<Self,&'static str>{if group_size==0||values.is_empty()||values.iter().any(|v|!v.is_finite()){return Err("invalid scale aggregation")}Ok(Self{fine_count:values.len() as u64,coarse_count:values.len().div_ceil(group_size) as u64,mean:values.iter().sum::<f64>()/values.len() as f64})}}
+pub fn inherit_genomes(a:&Genome,b:&Genome,seed:u64)->Result<Genome,GenomeError>{if a.genes.is_empty()||a.genes.len()!=b.genes.len(){return Err(GenomeError::Empty)}if a.genes.iter().chain(&b.genes).any(|v|!v.is_finite()||!(-1.0..=1.0).contains(v)){return Err(GenomeError::InvalidGene)}let mut state=seed;let genes=a.genes.iter().zip(&b.genes).map(|(x,y)|{state=state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);if state&1==0{*x}else{*y}}).collect();Ok(Genome{genes})}
+pub fn select_top<T:Clone>(candidates:&[(T,f64)],count:usize)->Result<Vec<T>,&'static str>{if candidates.iter().any(|(_,s)|!s.is_finite()){return Err("non-finite fitness")}let mut sorted=candidates.to_vec();sorted.sort_by(|a,b|b.1.total_cmp(&a.1));Ok(sorted.into_iter().take(count).map(|(v,_)|v).collect())}
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct EnvironmentFeedback { pub state:f64,pub sensitivity:f64 }
+impl EnvironmentFeedback { pub fn apply(&mut self,population:f64,capacity:f64)->Result<f64,&'static str>{if [self.state,self.sensitivity,population,capacity].iter().any(|v|!v.is_finite())||self.sensitivity<0.0||capacity<0.0{return Err("invalid feedback")}self.state=(self.state+self.sensitivity*(population-capacity)).max(0.0);Ok(self.state)}}
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CollectiveState { pub count:u64,pub mean_x:f64,pub mean_y:f64 }
+impl CollectiveState { pub fn centroid(points:&[(f64,f64)])->Result<Self,&'static str>{if points.is_empty()||points.iter().any(|(x,y)|!x.is_finite()||!y.is_finite()){return Err("invalid collective")}Ok(Self{count:points.len() as u64,mean_x:points.iter().map(|p|p.0).sum::<f64>()/points.len() as f64,mean_y:points.iter().map(|p|p.1).sum::<f64>()/points.len() as f64})}}
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BenchmarkSummary { pub samples:u64,pub mean:f64,pub minimum:f64,pub maximum:f64 }
+impl BenchmarkSummary { pub fn measure(samples:&[f64])->Result<Self,&'static str>{if samples.is_empty()||samples.iter().any(|v|!v.is_finite()||*v<0.0){return Err("invalid benchmark samples")}Ok(Self{samples:samples.len() as u64,mean:samples.iter().sum::<f64>()/samples.len() as f64,minimum:samples.iter().copied().fold(f64::INFINITY,f64::min),maximum:samples.iter().copied().fold(f64::NEG_INFINITY,f64::max)})}}
+
 #[cfg(test)]
 mod tests {
  use super::*;
