@@ -162,3 +162,11 @@ mod tests {
  #[test] fn ledger_transfers_conserve_and_reject_overdraw(){let mut l=ResourceLedger::default();l.deposit("nutrient",10.0).unwrap();let before=l.total();l.transfer("nutrient","cell",3.5).unwrap();assert_eq!(l.total(),before);assert_eq!(l.balance("cell"),3.5);assert_eq!(l.transfer("cell","waste",4.0),Err(LedgerError::InsufficientFunds));}
  #[test] fn genome_mutation_is_seed_reproducible_and_bounded(){let g=Genome{genes:vec![0.2,-0.4,0.9]};let a=g.mutate(42,1.0,0.5).unwrap();assert_eq!(a,g.mutate(42,1.0,0.5).unwrap());assert!(a.genes.iter().all(|v|(-1.0..=1.0).contains(v)));}
 }
+
+
+#[cfg(test)] mod milestone_010_020_tests { use super::*;
+#[test] fn experiment_and_benchmark_records_validate(){let mut m=BTreeMap::new();m.insert("population".into(),12.0);assert_eq!(ExperimentResult::new(7,20,m).unwrap().seed,7);let b=BenchmarkSummary::measure(&[2.0,4.0,6.0]).unwrap();assert_eq!(b.mean,4.0);assert_eq!(b.maximum,6.0);}
+#[test] fn differentiation_coupling_and_competition_behave(){assert_eq!(TraitVector{values:vec![0.0,0.0]}.distance(&TraitVector{values:vec![3.0,4.0]}).unwrap(),5.0);let mut c=AdaptiveCoupling{strength:0.5,learning_rate:0.2,minimum:0.0,maximum:1.0};assert!((c.update(0.0,1.0).unwrap()-0.7).abs()<1e-12);let s=Competition{resource:10.0,demand_a:1.0,demand_b:3.0}.shares().unwrap();assert_eq!(s,(2.5,7.5));}
+#[test] fn interaction_multiscale_and_inheritance_are_deterministic(){let mut g=InteractionGraph::default();g.connect(1,2);g.connect(1,3);assert_eq!(g.degree(1),2);assert_eq!(ScaleAggregate::from_values(&[1.0,2.0,3.0],2).unwrap().coarse_count,2);let a=Genome{genes:vec![0.1,0.2]};assert_eq!(inherit_genomes(&a,&a,99).unwrap(),a);}
+#[test] fn selection_feedback_and_collective_metrics_are_stable(){assert_eq!(select_top(&[(1,0.2),(2,0.9),(3,0.5)],2).unwrap(),vec![2,3]);let mut f=EnvironmentFeedback{state:1.0,sensitivity:0.1};assert!((f.apply(20.0,10.0).unwrap()-2.0).abs()<1e-12);let c=CollectiveState::centroid(&[(0.0,2.0),(2.0,4.0)]).unwrap();assert_eq!((c.mean_x,c.mean_y),(1.0,3.0));}
+}
