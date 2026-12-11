@@ -15,7 +15,7 @@ try{
  await page.locator(".dock details > summary").click();
  await page.waitForSelector("#primitive-controls .mw-slider");
  const ui=await page.evaluate(()=>({sliders:document.querySelectorAll("#primitive-controls .mw-slider").length,camera:!!document.querySelector("#mw-camera"),groups:document.querySelectorAll("#primitive-controls .mw-group").length}));
- if(ui.sliders!==15||!ui.camera||ui.groups!==3)throw new Error("Slider/camera primitive UI incomplete: "+JSON.stringify(ui));
+ if(ui.sliders!==15||!ui.camera||ui.groups!==3)throw new Error("Slider/camera primitive UI incomplete: "+JSON.stringify({ui,errors}));
  const metrics=await page.evaluate(()=>{
   const sim=window.MeatwareDiscrete;document.getElementById("seed").value="31415";sim.reset();
   for(let i=0;i<12;i++)sim.step();const first=sim.snapshot();
