@@ -46,7 +46,7 @@ summary,.tools a{color:#9affdc}
 .control input{accent-color:#8effdc}
 @media(prefers-reduced-motion:reduce){body:before,body:after{animation:none}}
 </style>
-<meta name="meatware-version" content="0.0.6"><meta name="description" content="Deterministic discrete ecology experiment with agent inheritance and resource dynamics"><style id="meatware-mobile-render-budget">
+<meta name="meatware-version" content="0.0.8"><meta name="description" content="Deterministic discrete ecology experiment with agent inheritance and resource dynamics"><style id="meatware-mobile-render-budget">
 body:before,body:after{display:none!important;animation:none!important;filter:none!important}
 #world,#field{filter:none!important}
 .panel,.stat,.chip{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important}
@@ -54,9 +54,9 @@ button,input,select{transition:none!important}
 </style><style id="meatware-transparent-fluid-skin">html,body{background:transparent!important;background-color:transparent!important}body{isolation:isolate}body:before,body:after{display:none!important}#world{background:transparent!important;filter:none!important}#field{background:transparent!important;filter:none!important}.top{background:linear-gradient(180deg,#050910a8,transparent)!important}.panel,.stat,.chip{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:0 0 0 transparent!important}</style></head><body><canvas id="world" width="900" height="540"></canvas>
 <div class="top"><div><div class="eyebrow">MEATWARE / ENTITY-RELATION ARCHITECTURE</div><h1>DISCRETE ECOLOGY</h1><div class="muted" style="font-size:9px">Predator-prey ecology · recursive mycelium · bioluminescent lineage</div></div><span class="chip" id="runstate">RUNNING</span></div>
 <div class="stats"><div class="stat"><b id="count">0</b><small>POPULATION</small></div><div class="stat"><b id="resources">0</b><small>RESOURCES</small></div><div class="stat"><b id="predators">0</b><small>PREDATORS</small></div><div class="stat"><b id="relations">0</b><small>LINEAGE EDGES</small></div><div class="stat"><b id="generation">0</b><small>TICKS</small></div><div class="stat"><b id="grazerCount">0</b><small>GRAZERS</small></div><div class="stat"><b id="meanEnergy">0.00</b><small>MEAN ENERGY</small></div><div class="stat"><b id="modularStats">0 super · 0 joined · 8 fields</b><small>MODULAR NETWORK</small></div></div>
-<div class="dock"><div class="panel"><div class="actions"><button class="primary" id="toggle">Pause</button><button id="fullscreen">Fullscreen</button><button id="step">Step</button><button id="reset">Reset</button><button id="spawn">+ Agent</button></div><div class="inspect" id="inspect">Select an agent to inspect its phenotype.</div></div>
+<div class="dock"><div class="panel"><div class="actions"><button class="primary" id="toggle">Pause</button><button id="fullscreen">Fullscreen</button><button id="step">Step</button><button id="reset">Reset</button><button id="spawn">+ Agent</button><button id="boundary">World wrap: ON</button></div><div class="inspect" id="inspect">Select an agent to inspect its phenotype.</div></div>
 <div class="panel"><details><summary>ECOLOGY PARAMETERS + CHECKPOINTS ⌄</summary><div id="primitive-controls" aria-label="Simulation parameter controls"></div><div class="controls">
-<div class="control"><label>Population <output id="populationOut">80</output></label><input id="population" type="range" min="10" max="220" value="80"></div>
+<div class="control"><label>Population <output id="populationOut">80</output></label><input id="population" type="range" min="10" max="2200" value="80"></div>
 <div class="control"><label>Neighbour radius <output id="radiusOut">64</output></label><input id="radius" type="range" min="20" max="150" value="64"></div>
 <div class="control"><label>Reproduction <output id="reproOut">1.12</output></label><input id="repro" type="range" min=".7" max="1.4" step=".02" value="1.12"></div>
 <div class="control"><label>Ticks / frame <output id="speedOut">2</output></label><input id="speed" type="range" min="1" max="8" value="2"></div>
@@ -64,4 +64,4 @@ button,input,select{transition:none!important}
 <div class="control"><label>Mutation <output id="mutationOut">0.12</output></label><input id="mutation" type="range" min="0" max=".5" step=".01" value=".12"></div>
 <div class="control full"><label>Seed</label><input id="seed" type="number" value="42" min="1" max="999999"></div>
 </div><div class="actions" style="margin-top:9px"><button id="save">Save</button><button id="load">Load</button><button id="export">Export JSON</button><button id="import">Import JSON</button><input id="file" type="file" accept="application/json" hidden></div><div class="log" id="events"></div></details><div class="tools"><a href="https://github.com/gemquota/meatware">SOURCE ↗</a></div></div></div>
-<script src="modular.js?v=0.0.7-geometric-filaments"></script><script src="app.js?v=0.0.7-modular-species"></script><script src="controls.js?v=0.0.7-controls"></script></body></html>
+<script src="modular.js?v=0.0.8-54species-boundaries"></script><script src="app.js?v=0.0.8-2600-population"></script><script src="controls.js?v=0.0.8-controls"></script></body></html>
