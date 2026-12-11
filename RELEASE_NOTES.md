@@ -47,3 +47,12 @@
 - Replaced distinct entity boundary rings with overlapping translucent membrane lobes and asymmetrical internal folds.
 - Increased per-entity phenotype spread and continuous variation in size, speed, sociality, avoidance, lobe count, elongation, asymmetry, and hue.
 - Diffuse fields now drift, pulse, and vary their radius and strength on multiple timescales.
+
+
+## 0.0.7 — Modular geometry and self-knotting filaments
+- Introduced six creature visual families: clustered luminous spheres, radial Metatron-inspired cube geometry, soft multi-lobed bodies, unfolding/refolding polyhedral nets, modular polygonal components, and nested ellipsoidal forms.
+- Super-organism vein phase now modulates each member's internal ellipses and component geometry.
+- Soft-bodied organisms develop temporary split/merge envelopes and pull toward nearby soft-bodied partners before separating again.
+- Added animated Platonic-style face nets that unfold and refold through changing base orientations.
+- Added diffuse gas clouds with multiple density layers and changing opacity.
+- Added pseudo-3D geometric knot filaments that loosen and re-form as animated torus-knot paths.
