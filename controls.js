@@ -61,9 +61,9 @@ const cameraDefs=[
 {key:"camera.rotation",label:"Camera rotation",help:"Rotate the 2D world plane.",min:-3.14,max:3.14,step:.01,value:0,unit:" rad"}
 ];
 group("ECOLOGY · 06 PARAMETERS",ecology,true);group("VISUAL FIELD · 07 PARAMETERS",appearance,false);group("CAMERA · 02 PARAMETERS",cameraDefs,false);
-const old=$(".controls");if(old){old.hidden=true;old.style.display="none"}
+const old=document.querySelector(".controls");if(old){old.hidden=true;old.style.display="none"}
 const actions=document.createElement("div");actions.className="mw-global-actions";actions.innerHTML='<button type="button" id="mw-reset-all">RESET ALL PARAMETERS</button><span>Bounds and view settings persist locally</span>';root.append(actions);
-$("#mw-reset-all").onclick=()=>{groups.forEach(g=>g.defs.forEach(x=>rows.get(x.key)?.resetBounds()));savedBounds={};localStorage.removeItem(boundsKey)};
+$("mw-reset-all").onclick=()=>{groups.forEach(g=>g.defs.forEach(x=>rows.get(x.key)?.resetBounds()));savedBounds={};localStorage.removeItem(boundsKey)};
 function cameraButton(label,fn,title){const b=document.createElement("button");b.type="button";b.textContent=label;b.title=title||label;b.addEventListener("click",fn);return b}
 const camPanel=document.createElement("div");camPanel.id="mw-camera";camPanel.setAttribute("aria-label","Camera controls");
 camPanel.append(cameraButton("−",()=>{camera.state.zoom=clamp(camera.state.zoom/1.25,.35,8);camera.state.follow=false;syncCamera()},"Zoom out"),cameraButton("+",()=>{camera.state.zoom=clamp(camera.state.zoom*1.25,.35,8);camera.state.follow=false;syncCamera()},"Zoom in"),cameraButton("FIT",()=>{Object.assign(camera.state,{x:0,y:0,zoom:1,rotation:0,follow:false});syncCamera()},"Fit world"),cameraButton("FOLLOW",()=>{const p=window.MeatwareDiscrete?.cameraTarget?.();if(p){camera.state.follow=!camera.state.follow;if(!camera.state.follow){camera.state.x=p.x-450;camera.state.y=p.y-270}}else camera.state.follow=false;camPanel.querySelector('[data-follow]')?.classList.toggle("active",camera.state.follow);syncCamera()},"Follow selected entity"),cameraButton("RESET",()=>camera.reset(),"Reset camera"));
