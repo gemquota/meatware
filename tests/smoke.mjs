@@ -28,7 +28,7 @@ try{
  });
  if(!metrics.deterministic)throw new Error("Discrete seeded replay/checkpoint round-trip failed");
  const modular=await page.evaluate(()=>{const m=window.MeatwareModular,old=m.snapshot(),oldCfg={...m.cfg};m.init(77);Object.assign(m.cfg,{joinRadius:60,joinDrive:2.5,fieldStrength:0,collision:1.5});const a={id:9001,x:100,y:100,vx:0,vy:0,energy:1,age:1,trait:{size:1,speed:1,social:1,avoid:1},diet:"grazer"},b={id:9002,x:101,y:100,vx:0,vy:0,energy:1,age:1,trait:{size:1,speed:1,social:1,avoid:1},diet:"grazer"};let joined=false;for(let t=0;t<180;t++){m.update({agents:[a,b],tick:t});if(a.superId&&a.superId===b.superId){joined=true;if(t>4)break}}const separation=Math.hypot(a.x-b.x,a.y-b.y),stats=m.inspect();m.restore(old);Object.assign(m.cfg,oldCfg);return{joined,separation,fields:stats.fields}});
- if(!modular.joined||modular.separation<8||modular.fields!==8)throw new Error("Modular assembly, collision or diffuse-field test failed: "+JSON.stringify(modular));
+ if(!modular.joined||modular.separation<8||modular.fields!==62)throw new Error("Modular assembly, collision or species-specific and global morphogen field test failed: "+JSON.stringify(modular));
  const cameraState=await page.evaluate(()=>{const before=window.MeatwareCamera.state.zoom;document.querySelector("#mw-camera button:nth-child(2)").click();return {before,after:window.MeatwareCamera.state.zoom}});
  if(!(cameraState.after>cameraState.before))throw new Error("Camera zoom control did not change camera state");
  if(!(await page.locator("#grazerCount").textContent()))throw new Error("Discrete ecology metrics did not render");
