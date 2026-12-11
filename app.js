@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id),canvas=$("world"),ctx=canvas.getContext(
 let seed=Number($("seed").value)||42,rngState=42,agents=[],food=[],links=[],tick=0,running=true,selected=null,last=0,raf=0,nextId=1,births=0,predations=0,agentBuckets=[],foodBuckets=[],nextAgents=[],deadIds=new Set();
 const rand=()=>{rngState=(rngState+0x6D2B79F5)>>>0;let t=rngState;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
 const randSeed=s=>{rngState=(Number(s)>>>0)||0x6D2B79F5};
-const W=900,H=540,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const W=2846,H=1708,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function note(s){let d=document.createElement("div");d.textContent="T"+tick+" · "+s;logEl.prepend(d);while(logEl.children.length>40)logEl.lastChild.remove()}
 function makeAgent(x,y,parent){return{id:nextId++,x,y,vx:(rand()-.5)*2,vy:(rand()-.5)*2,energy:.38+rand()*.72,age:0,trait:{speed:.38+rand()*1.45,social:rand(),avoid:.25+rand()*1.45,size:.48+rand()*1.45},diet:rand()<.17?"predator":"grazer",parent:parent||null}}
 let worldWrap=true;window.MeatwareBoundary={get wrap(){return worldWrap}};const boundaryDelta=(d,size)=>worldWrap?d-Math.round(d/size)*size:d;
@@ -39,7 +39,7 @@ if(a.diet==="predator"&&prey){let d=Math.sqrt(pd)+.01;fx+=preyDx/d*.045;fy+=prey
 else if(nearest>=0){let d=Math.sqrt(nd)+.01;fx+=foodDx/d*.018;fy+=foodDy/d*.018;if(nd<110){a.energy=Math.min(1.5,a.energy+.012);food[nearest].value-=.025}}
 a.vx=(a.vx+fx)*.985;a.vy=(a.vy+fy)*.985;let sp=Math.hypot(a.vx,a.vy),max=a.trait.speed*1.8;if(sp>max){a.vx=a.vx/sp*max;a.vy=a.vy/sp*max}
 if(worldWrap){a.x=wrap(a.x+a.vx,W);a.y=wrap(a.y+a.vy,H)}else{a.x+=a.vx;a.y+=a.vy;if(a.x<2||a.x>W-2)a.vx*=-.72;if(a.y<2||a.y>H-2)a.vy*=-.72;a.x=clamp(a.x,2,W-2);a.y=clamp(a.y,2,H-2)}a.energy-=a.diet==="predator"?.00125+sp*.0001:.0009+sp*.00008;a.age++;
-if(a.energy>repro&&a.age>220&&agents.length+next.length<2600&&rand()<(a.diet==="predator"?.0018:.003)){a.energy*=.53;let child=makeAgent(wrap(a.x+(rand()-.5)*24,W),wrap(a.y+(rand()-.5)*24,H),a.id);child.trait.speed=clamp(a.trait.speed+(rand()-.5)*mutation,.4,1.8);child.trait.social=clamp(a.trait.social+(rand()-.5)*mutation,0,1);child.trait.size=clamp(a.trait.size+(rand()-.5)*mutation,.4,1.8);child.diet=a.diet;next.push(child);births++;links.push({a:a.id,b:child.id,type:"parent"})}
+if(a.energy>repro&&a.age>220&&agents.length+next.length<20800&&rand()<(a.diet==="predator"?.0018:.003)){a.energy*=.53;let child=makeAgent(worldWrap?wrap(a.x+(rand()-.5)*24,W):clamp(a.x+(rand()-.5)*24,2,W-2),worldWrap?wrap(a.y+(rand()-.5)*24,H):clamp(a.y+(rand()-.5)*24,2,H-2),a.id);child.trait.speed=clamp(a.trait.speed+(rand()-.5)*mutation,.4,1.8);child.trait.social=clamp(a.trait.social+(rand()-.5)*mutation,0,1);child.trait.size=clamp(a.trait.size+(rand()-.5)*mutation,.4,1.8);child.diet=a.diet;next.push(child);births++;links.push({a:a.id,b:child.id,type:"parent"})}
 if(a.energy>.02)next.push(a)
 }
 let write=0;for(let i=0;i<next.length;i++){const a=next[i];if(!dead.has(a.id))next[write++]=a}next.length=write;const previousAgents=agents;agents=next;nextAgents=previousAgents;
@@ -102,7 +102,7 @@ $("radius").oninput=()=> $("radiusOut").textContent=$("radius").value;
 $("repro").oninput=()=> $("reproOut").textContent=Number($("repro").value).toFixed(2);
 for(const id of ["food","mutation"])$(id).oninput=()=>$(id+"Out").textContent=Number($(id).value).toFixed(2);
 $("boundary").onclick=()=>{worldWrap=!worldWrap;window.MeatwareBoundary={get wrap(){return worldWrap}};$("boundary").textContent=worldWrap?"World wrap: ON":"World borders: ON";note(worldWrap?"World wraps at edges":"World has solid borders");render()};
-$("spawn").onclick=()=>{if(agents.length<2600){let a=makeAgent(rand()*W,rand()*H);agents.push(a);note("Manually created entity #"+a.id);render()}};
+$("spawn").onclick=()=>{if(agents.length<20800){let a=makeAgent(rand()*W,rand()*H);agents.push(a);note("Manually created entity #"+a.id);render()}};
 $("save").onclick=()=>{localStorage.setItem("meatware-world",JSON.stringify({seed,tick,agents,food,links}));note("World saved locally")};
 $("load").onclick=()=>{try{let state=JSON.parse(localStorage.getItem("meatware-world"));if(!state)throw Error();importState(state);note("Saved world restored · deterministic state resumed")}catch(e){note("No valid local save found · "+e.message)}};
 function exportState(){return JSON.stringify({version:5,seed,rngState,tick,agents,food,links,nextId,births,predations,worldWrap,modular:window.MeatwareModular?.snapshot?.(),parameters:{population:$("population").value,radius:$("radius").value,repro:$("repro").value,speed:$("speed").value,food:$("food").value,mutation:$("mutation").value}})}
