@@ -2,11 +2,12 @@
 const $=id=>document.getElementById(id),canvas=$("world"),root=$("primitive-controls");
 if(!root||!canvas)return;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),fmt=n=>Number(n).toLocaleString(undefined,{maximumFractionDigits:5});
+function fitZoom(){const r=canvas.getBoundingClientRect(),sx=r.width/900,sy=r.height/540;return clamp(Math.min(sx,sy)/Math.max(sx,sy),.35,1)}
 const Z=[1,4,16],boundsKey="meatware-slider-bounds-v1",settingsKey="meatware-view-settings-v1";
 let savedBounds={};try{savedBounds=JSON.parse(localStorage.getItem(boundsKey)||"{}")}catch{}
 let savedView={};try{savedView=JSON.parse(localStorage.getItem(settingsKey)||"{}")}catch{}
 const view=window.MeatwareViewSettings=Object.assign({fractal:.78,field:.62,chroma:.78,organicScale:1,lineage:.58,resourceGlow:.62,trail:.35},savedView);
-const camera=window.MeatwareCamera={state:{x:0,y:0,zoom:1,rotation:0,follow:false},reset(){Object.assign(this.state,{x:0,y:0,zoom:1,rotation:0,follow:false});syncCamera()}};
+const camera=window.MeatwareCamera={state:{x:0,y:0,zoom:fitZoom(),rotation:0,follow:false},reset(){Object.assign(this.state,{x:0,y:0,zoom:fitZoom(),rotation:0,follow:false});syncCamera()}};
 function syncCamera(){const z=rows.get("camera.zoom"),r=rows.get("camera.rotation");if(z)z.setValue(camera.state.zoom,{emit:false});if(r)r.setValue(camera.state.rotation,{emit:false});window.MeatwareDiscrete?.render?.()}
 const rows=new Map(),groups=[];
 function row(def){
@@ -57,7 +58,7 @@ const appearance=[
 {key:"view.trail",label:"Motion traces",help:"Opacity of short-lived movement traces.",min:0,max:1,step:.01,value:view.trail}
 ];
 const cameraDefs=[
-{key:"camera.zoom",label:"Camera zoom",help:"Magnification. Pinch, wheel or drag the view to navigate.",min:.35,max:8,step:.01,value:1},
+{key:"camera.zoom",label:"Camera zoom",help:"Magnification. Pinch, wheel or drag the view to navigate.",min:.35,max:8,step:.01,value:fitZoom()},
 {key:"camera.rotation",label:"Camera rotation",help:"Rotate the 2D world plane.",min:-3.14,max:3.14,step:.01,value:0,unit:" rad"}
 ];
 group("ECOLOGY · 06 PARAMETERS",ecology,true);group("VISUAL FIELD · 07 PARAMETERS",appearance,false);group("CAMERA · 02 PARAMETERS",cameraDefs,false);
@@ -66,11 +67,11 @@ const actions=document.createElement("div");actions.className="mw-global-actions
 $("mw-reset-all").onclick=()=>{groups.forEach(g=>g.defs.forEach(x=>rows.get(x.key)?.resetBounds()));savedBounds={};localStorage.removeItem(boundsKey)};
 function cameraButton(label,fn,title){const b=document.createElement("button");b.type="button";b.textContent=label;b.title=title||label;b.addEventListener("click",fn);return b}
 const camPanel=document.createElement("div");camPanel.id="mw-camera";camPanel.setAttribute("aria-label","Camera controls");
-camPanel.append(cameraButton("−",()=>{camera.state.zoom=clamp(camera.state.zoom/1.25,.35,8);camera.state.follow=false;syncCamera()},"Zoom out"),cameraButton("+",()=>{camera.state.zoom=clamp(camera.state.zoom*1.25,.35,8);camera.state.follow=false;syncCamera()},"Zoom in"),cameraButton("FIT",()=>{Object.assign(camera.state,{x:0,y:0,zoom:1,rotation:0,follow:false});syncCamera()},"Fit world"),cameraButton("FOLLOW",()=>{const p=window.MeatwareDiscrete?.cameraTarget?.();if(p){camera.state.follow=!camera.state.follow;if(!camera.state.follow){camera.state.x=p.x-450;camera.state.y=p.y-270}}else camera.state.follow=false;camPanel.querySelector('[data-follow]')?.classList.toggle("active",camera.state.follow);syncCamera()},"Follow selected entity"),cameraButton("RESET",()=>camera.reset(),"Reset camera"));
+camPanel.append(cameraButton("−",()=>{camera.state.zoom=clamp(camera.state.zoom/1.25,.35,8);camera.state.follow=false;syncCamera()},"Zoom out"),cameraButton("+",()=>{camera.state.zoom=clamp(camera.state.zoom*1.25,.35,8);camera.state.follow=false;syncCamera()},"Zoom in"),cameraButton("FIT",()=>{Object.assign(camera.state,{x:0,y:0,zoom:fitZoom(),rotation:0,follow:false});syncCamera()},"Fit world"),cameraButton("MACRO",()=>{camera.state.zoom=3.2;camera.state.follow=false;syncCamera()},"Macro inspection view"),cameraButton("FOLLOW",()=>{const p=window.MeatwareDiscrete?.cameraTarget?.();if(p){camera.state.follow=!camera.state.follow;if(!camera.state.follow){camera.state.x=p.x-450;camera.state.y=p.y-270}}else camera.state.follow=false;camPanel.querySelector('[data-follow]')?.classList.toggle("active",camera.state.follow);syncCamera()},"Follow selected entity"),cameraButton("RESET",()=>camera.reset(),"Reset camera"));
 camPanel.querySelectorAll("button")[3].dataset.follow="";document.querySelector(".top").append(camPanel);
 const pointers=new Map();let lastPinch=0,lastAngle=0,lastCenter=null;
 function point(e){return{x:e.clientX,y:e.clientY}}
-function scale(){const r=canvas.getBoundingClientRect();return Math.max(.1,Math.min(r.width/900,r.height/540)*camera.state.zoom)}
+function scale(){const r=canvas.getBoundingClientRect();return Math.max(.1,Math.max(r.width/900,r.height/540)*camera.state.zoom)}
 function pan(dx,dy){const a=camera.state.rotation,c=Math.cos(a),s=Math.sin(a),k=scale();camera.state.x-=(dx*c+dy*s)/k;camera.state.y-=(-dx*s+dy*c)/k;camera.state.follow=false}
 function pinchBase(){const p=[...pointers.values()];if(p.length>=2){const dx=p[1].x-p[0].x,dy=p[1].y-p[0].y;lastPinch=Math.hypot(dx,dy);lastAngle=Math.atan2(dy,dx);lastCenter={x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2}}}
 canvas.style.touchAction="none";
