@@ -24,8 +24,30 @@ details{width:min(360px,50vw)}summary{color:var(--accent);letter-spacing:.12em;f
 .log{color:#c3c9bf}.log div{border-color:#ffffff12}
 @media(max-width:600px){.stats{top:83px}.stat{border-radius:11px 11px 11px 4px;padding:6px 8px}.stat b{font-size:16px}.panel{border-radius:14px 14px 14px 5px;padding:8px}details{width:min(270px,69vw)}}
 </style>
-<meta name="meatware-version" content="0.0.2"><meta name="description" content="Deterministic discrete ecology experiment with agent inheritance and resource dynamics"></head><body><canvas id="world" width="900" height="540"></canvas>
-<div class="top"><div><div class="eyebrow">MEATWARE / ENTITY-RELATION ARCHITECTURE</div><h1>DISCRETE ECOLOGY</h1><div class="muted" style="font-size:9px">Predator-prey ecology · resource cycles · inheritance · local rules</div></div><span class="chip" id="runstate">RUNNING</span></div>
+<style id="meatware-fractal-biolume">
+:root{--accent:#91f7d2;--hot:#ff9bd8;--violet:#a99bff;--acid:#d7ff83}
+body{background:radial-gradient(ellipse at 15% 18%,#103c3b 0,transparent 42%),radial-gradient(ellipse at 84% 12%,#38265a 0,transparent 42%),radial-gradient(ellipse at 52% 110%,#17483f 0,transparent 46%),#050910}
+body:before{opacity:.25;background:conic-gradient(from 0deg at 50% 50%,transparent,#60ffd533,transparent,#b58bff35,transparent,#ff77bf22,transparent);filter:blur(70px);animation:fractalDrift 42s ease-in-out infinite alternate}
+body:after{opacity:.2;background:radial-gradient(circle at 22% 35%,#6effd522,transparent 20%),radial-gradient(circle at 78% 62%,#c38bff22,transparent 23%),radial-gradient(circle at 48% 88%,#d7ff8320,transparent 18%);filter:blur(42px);animation:sporeBreath 13s ease-in-out infinite alternate}
+@keyframes fractalDrift{to{transform:translate3d(-2%,3%,0) rotate(28deg) scale(1.16)}}
+@keyframes sporeBreath{to{opacity:.34;transform:scale(1.08)}}
+#world,#field{filter:saturate(1.28) contrast(1.1)}
+.top{background:linear-gradient(#050910d9,transparent)}
+.eyebrow{color:#8effdc;text-shadow:0 0 18px #60ffd555}
+h1{color:#f4f4ed;text-shadow:0 0 25px #8effdc38,0 0 55px #b58bff22}
+.chip{border-color:#8effdc66;background:#071a1bd9;box-shadow:0 0 22px #60ffd51c}
+.stat{background:linear-gradient(145deg,#0c2826e8,#171329e8);border-color:#8effdc38;box-shadow:0 8px 32px #0006,0 0 24px #5dffd20b,inset 0 1px #ffffff12}
+.stat b{color:#9affdc;text-shadow:0 0 18px #5dffd255}
+.panel{background:linear-gradient(145deg,#102a29e8,#171426ed);border-color:#a2ffe13d;box-shadow:0 18px 55px #0008,0 0 34px #63ffd20c,inset 0 1px #ffffff12}
+button,input,select{background:#091b20;border-color:#82f5d34a}
+button:hover{border-color:#8effdc;background:#123d3a;box-shadow:0 0 18px #60ffd522}
+button.primary{background:linear-gradient(120deg,#145d50,#38275a);border-color:#8effdc88;box-shadow:inset 0 0 18px #8effdc13}
+summary,.tools a{color:#9affdc}
+.control input{accent-color:#8effdc}
+@media(prefers-reduced-motion:reduce){body:before,body:after{animation:none}}
+</style>
+<meta name="meatware-version" content="0.0.3"><meta name="description" content="Deterministic discrete ecology experiment with agent inheritance and resource dynamics"></head><body><canvas id="world" width="900" height="540"></canvas>
+<div class="top"><div><div class="eyebrow">MEATWARE / ENTITY-RELATION ARCHITECTURE</div><h1>DISCRETE ECOLOGY</h1><div class="muted" style="font-size:9px">Predator-prey ecology · recursive mycelium · bioluminescent lineage</div></div><span class="chip" id="runstate">RUNNING</span></div>
 <div class="stats"><div class="stat"><b id="count">0</b><small>POPULATION</small></div><div class="stat"><b id="resources">0</b><small>RESOURCES</small></div><div class="stat"><b id="predators">0</b><small>PREDATORS</small></div><div class="stat"><b id="relations">0</b><small>LINEAGE EDGES</small></div><div class="stat"><b id="generation">0</b><small>TICKS</small></div><div class="stat"><b id="grazerCount">0</b><small>GRAZERS</small></div><div class="stat"><b id="meanEnergy">0.00</b><small>MEAN ENERGY</small></div></div>
 <div class="dock"><div class="panel"><div class="actions"><button class="primary" id="toggle">Pause</button><button id="fullscreen">Fullscreen</button><button id="step">Step</button><button id="reset">Reset</button><button id="spawn">+ Agent</button></div><div class="inspect" id="inspect">Select an agent to inspect its phenotype.</div></div>
 <div class="panel"><details><summary>ECOLOGY PARAMETERS + CHECKPOINTS ⌄</summary><div class="controls">
@@ -37,4 +59,4 @@ details{width:min(360px,50vw)}summary{color:var(--accent);letter-spacing:.12em;f
 <div class="control"><label>Mutation <output id="mutationOut">0.12</output></label><input id="mutation" type="range" min="0" max=".5" step=".01" value=".12"></div>
 <div class="control full"><label>Seed</label><input id="seed" type="number" value="42" min="1" max="999999"></div>
 </div><div class="actions" style="margin-top:9px"><button id="save">Save</button><button id="load">Load</button><button id="export">Export JSON</button><button id="import">Import JSON</button><input id="file" type="file" accept="application/json" hidden></div><div class="log" id="events"></div></details><div class="tools"><a href="https://github.com/gemquota/meatware">SOURCE ↗</a></div></div></div>
-<script src="app.js?v=0.0.2"></script></body></html>
+<script src="app.js?v=0.0.3"></script></body></html>
