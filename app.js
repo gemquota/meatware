@@ -10,12 +10,13 @@ function reset(){seed=Number($("seed").value)||42;randSeed(seed);agents=[];food=
 function wrap(v,m){return(v%m+m)%m}
 function update(){
 const radius=Number($("radius").value),radius2=radius*radius,repro=Number($("repro").value),mutation=Number($("mutation").value||.12),next=[],dead=new Set();
-const cellSize=Math.max(24,radius),cols=Math.max(1,Math.ceil(W/cellSize)),rows=Math.max(1,Math.ceil(H/cellSize)),bucketCount=cols*rows;
+const cellSize=Math.max(24,radius),cols=Math.max(1,Math.ceil(W/cellSize)),rows=Math.max(1,Math.ceil(H/cellSize)),bucketCount=cols*rows,foodCellSize=140,foodCols=Math.ceil(W/foodCellSize),foodRows=Math.ceil(H/foodCellSize),foodBucketCount=foodCols*foodRows;
 const cell=(x,y)=>((Math.floor(y/cellSize)%rows+rows)%rows)*cols+((Math.floor(x/cellSize)%cols+cols)%cols);
-if(agentBuckets.length!==bucketCount){agentBuckets=Array.from({length:bucketCount},()=>[]);foodBuckets=Array.from({length:bucketCount},()=>[])}else{for(let k=0;k<bucketCount;k++){agentBuckets[k].length=0;foodBuckets[k].length=0}}
-const buckets=agentBuckets,resources=foodBuckets;
+if(agentBuckets.length!==bucketCount)agentBuckets=Array.from({length:bucketCount},()=>[]);else for(let k=0;k<bucketCount;k++)agentBuckets[k].length=0;
+if(foodBuckets.length!==foodBucketCount)foodBuckets=Array.from({length:foodBucketCount},()=>[]);else for(let k=0;k<foodBucketCount;k++)foodBuckets[k].length=0;
+const buckets=agentBuckets,resources=foodBuckets,foodCell=(x,y)=>((Math.floor(y/foodCellSize)%foodRows+foodRows)%foodRows)*foodCols+((Math.floor(x/foodCellSize)%foodCols+foodCols)%foodCols);
 for(let i=0;i<agents.length;i++)buckets[cell(agents[i].x,agents[i].y)].push(i);
-for(let i=0;i<food.length;i++)resources[cell(food[i].x,food[i].y)].push(i);
+for(let i=0;i<food.length;i++)resources[foodCell(food[i].x,food[i].y)].push(i);
 for(let i=0;i<agents.length;i++){
 let a=agents[i];if(dead.has(a.id))continue;
 let cdx=0,cdy=0,avx=0,avy=0,repX=0,repY=0,n=0,prey=null,preyDx=0,preyDy=0,pd=Infinity;
@@ -29,8 +30,8 @@ if(d2<radius2){let d=Math.sqrt(d2)+.001;cdx+=dx;cdy+=dy;avx+=b.vx;avy+=b.vy;n++;
 if(a.diet==="predator"&&b.diet==="grazer"&&b.age>20&&d2<pd&&d2<radius2*9){pd=d2;prey=b;preyDx=dx;preyDy=dy}
 }
 }
-let nearest=-1,nd=19000,foodDx=0,foodDy=0;
-for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const key=((cy+oy+rows)%rows)*cols+((cx+ox+cols)%cols);for(const fi of resources[key]){const f=food[fi];let dx=f.x-a.x,dy=f.y-a.y;dx-=Math.round(dx/W)*W;dy-=Math.round(dy/H)*H;let d=dx*dx+dy*dy;if(d<nd){nd=d;nearest=fi;foodDx=dx;foodDy=dy}}}
+let nearest=-1,nd=19000,foodDx=0,foodDy=0;const fcx=Math.floor(a.x/foodCellSize),fcy=Math.floor(a.y/foodCellSize);
+for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const key=((fcy+oy+foodRows)%foodRows)*foodCols+((fcx+ox+foodCols)%foodCols);for(const fi of resources[key]){const f=food[fi];let dx=f.x-a.x,dy=f.y-a.y;dx-=Math.round(dx/W)*W;dy-=Math.round(dy/H)*H;let d=dx*dx+dy*dy;if(d<nd){nd=d;nearest=fi;foodDx=dx;foodDy=dy}}}
 let fx=0,fy=0;
 if(n){fx+=(cdx/n)*.0012*a.trait.social;fy+=(cdy/n)*.0012*a.trait.social;fx+=(avx/n-a.vx)*.035;fy+=(avy/n-a.vy)*.035;fx+=repX*.035*a.trait.avoid;fy+=repY*.035*a.trait.avoid}
 if(a.diet==="predator"&&prey){let d=Math.sqrt(pd)+.01;fx+=preyDx/d*.045;fy+=preyDy/d*.045;if(pd<100&&rand()<.075&&!dead.has(prey.id)){dead.add(prey.id);a.energy=Math.min(1.8,a.energy+.34);predations++;note("Predation · #"+a.id+" consumed #"+prey.id)}}
