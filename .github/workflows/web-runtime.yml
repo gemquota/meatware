@@ -1,4 +1,4 @@
-name: Meatware 0.0.2 browser verification
+name: Meatware 0.0.3 browser verification
 on:
   push:
     branches: [main]
