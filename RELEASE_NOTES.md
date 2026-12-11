@@ -1,15 +1,27 @@
-# Meatware discrete 0.0.3
+# Meatware discrete 0.0.4
 
-**Release type:** visual experimental release  
-**Theme:** bioluminescent mycelium and procedural organic fractals
+**Release type:** visual and interaction upgrade  
+**Theme:** recursive spectral ecology · abstract organic geometry · navigable field
 
-## Visual changes
-- Added recursive branching mycelium structures with tapered, softly glowing branches.
-- Added drifting luminous spore particles and pulsing endpoints.
-- Reworked the atmosphere, palette, controls and metrics around deep teal, ultraviolet, mint and coral bioluminescence.
-- Preserved the discrete simulation rules and state format.
+## Visual system
+- Rebuilt the cached mycelium layer with denser recursive branching, elliptical interference structures and luminous spore nodes.
+- Added spectral morphology contours and tendrils to agents without per-agent blur or expensive post-processing.
+- Added controls for fractal complexity, field interference, spectral range, morphology scale, lineage visibility, resource intensity and motion traces.
+- Kept procedural geometry cached offscreen; visual complexity controls invalidate the cache only when changed.
 
-## Verification scope
-- Existing deterministic replay and checkpoint tests remain the functional baseline.
-- This release is a rendering and interface change, not a new ecology model.
-- Procedural branch artwork is generated locally at runtime and does not require image assets.
+## Slider primitive
+- Replaced the six basic ecology ranges with 15 grouped parameter sliders across ecology, visual field and camera.
+- Added editable min/max bounds, linear/log scale switching, 1×/4×/16× precision zoom, parameter help, individual/group/all resets and local persistence.
+- Kept the existing simulation inputs as the compatibility interface; slider changes do not reconstruct the simulation engine.
+
+## Camera
+- Added drag pan, wheel zoom, touch pinch zoom, two-finger rotation, selected-entity following, fit-world and macro presets.
+- Camera transforms affect rendering and entity picking, not simulation coordinates.
+- Capped canvas backing resolution to reduce mobile fill cost.
+
+## Verification
+- Seeded replay and checkpoint round-trip pass.
+- Browser smoke verifies the 15 sliders, camera controls and live metrics.
+- Rust validation passes.
+- The browser benchmark measures the desktop CI environment only; it is not an Android Adreno 710 FPS claim.
+- This remains a rendering and interaction release, not a new ecology model.
