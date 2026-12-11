@@ -9,8 +9,7 @@ let g=ga||gb;if(!g){g={id:nextGroup++,members:new Set([a.id,b.id]),edges:[],phas
 else{if(g.members.size>=14)return null;const newcomer=ga?b:a;g.members.add(newcomer.id);newcomer.superId=g.id}
 if(!g.edges.some(e=>(e.a===a.id&&e.b===b.id)||(e.a===b.id&&e.b===a.id)))g.edges.push({a:a.id,b:b.id,rest:Math.max(9,Math.hypot(a.x-b.x,a.y-b.y)*.92)});
 return g}
-let worldAgents=null;
-function update({agents,tick}){worldAgents=new Map(agents.map(a=>[a.id,a]));let collisions=0;
+function update({agents,tick}){worldAgents.clear();for(const a of agents)worldAgents.set(a.id,a);let collisions=0;
 for(const a of agents){if(!a.form)a.form={lobes:3+(a.id%5),elongation:1,asym:.12,hue:(a.id*47)%360,pulse:a.id*.7};if(!a.baseTrait)a.baseTrait={...a.trait};if(a.superId&&!groups.has(a.superId))delete a.superId}
 for(const f of fields){f.x=wrap(f.x+f.vx,W);f.y=wrap(f.y+f.vy,H);f.phase+=.003;f.radius=f.baseRadius*(.84+.16*Math.sin(tick*.006+f.phase));f.strength=f.baseStrength*(.78+.22*Math.sin(tick*.009+f.phase*1.7))}
 const cell=34,cols=Math.ceil(W/cell),rows=Math.ceil(H/cell),buckets=Array.from({length:cols*rows},()=>[]),key=(x,y)=>wrap(Math.floor(y/cell),rows)*cols+wrap(Math.floor(x/cell),cols);
