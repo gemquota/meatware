@@ -9,7 +9,7 @@ let savedView={};try{savedView=JSON.parse(localStorage.getItem(settingsKey)||"{}
 const view=window.MeatwareViewSettings=Object.assign({fractal:.95,field:1,chroma:1,organicScale:1.25,lineage:.8,resourceGlow:.9,trail:.7},savedView);
 const mod=window.MeatwareModular?.cfg||{};try{Object.assign(mod,JSON.parse(localStorage.getItem("meatware-modular-settings-v1")||"{}"))}catch{}
 const aspect=Math.max(.25,Math.min(4,(window.innerWidth||900)/(window.innerHeight||540))),area=2846*1708*2,worldW=Math.round(Math.sqrt(area*aspect)),worldH=Math.round(Math.sqrt(area/aspect));window.MeatwareWorldWidth=worldW;window.MeatwareWorldHeight=worldH;const camera=window.MeatwareCamera={state:{x:0,y:0,zoom:fitZoom(),rotation:0,follow:false},reset(){Object.assign(this.state,{x:0,y:0,zoom:fitZoom(),rotation:0,follow:false});syncCamera()}};
-function syncCamera(){const z=rows.get("camera.zoom"),r=rows.get("camera.rotation");if(z)z.setValue(camera.state.zoom,{emit:false});if(r)r.setValue(camera.state.rotation,{emit:false});document.querySelector("#mw-camera [data-follow]")?.classList.toggle("active",camera.state.follow);window.MeatwareDiscrete?.render?.()}
+function syncCamera(){clampCamera();const z=rows.get("camera.zoom"),r=rows.get("camera.rotation");if(z)z.setValue(camera.state.zoom,{emit:false});if(r)r.setValue(camera.state.rotation,{emit:false});document.querySelector("#mw-camera [data-follow]")?.classList.toggle("active",camera.state.follow);window.MeatwareDiscrete?.render?.()}
 const rows=new Map(),groups=[];
 function row(def){
 const bounds=savedBounds[def.key]||{},baseMin=Number(bounds.min??def.min),baseMax=Number(bounds.max??def.max);
@@ -83,7 +83,7 @@ camPanel.append(cameraButton("−",()=>{camera.state.zoom=clamp(camera.state.zoo
 camPanel.querySelectorAll("button")[4].dataset.follow="";document.querySelector(".top").append(camPanel);
 const pointers=new Map();let lastPinch=0,lastAngle=0,lastCenter=null;
 function point(e){return{x:e.clientX,y:e.clientY}}
-function scale(){const r=canvas.getBoundingClientRect();return Math.max(.001,Math.min(r.width/window.MeatwareWorldWidth||r.width/1,r.height/window.MeatwareWorldHeight||r.height/1)*camera.state.zoom)}
+function scale(){const r=canvas.getBoundingClientRect();return Math.max(.001,Math.min(r.width/worldW,r.height/worldH)*camera.state.zoom)}function clampCamera(){const k=scale();camera.state.x=clamp(camera.state.x,0,Math.max(0,worldW-canvas.clientWidth/k));camera.state.y=clamp(camera.state.y,0,Math.max(0,worldH-canvas.clientHeight/k))}
 function pan(dx,dy){const k=scale();camera.state.x=clamp(camera.state.x-dx/k,0,Math.max(0,worldW-canvas.clientWidth/k));camera.state.y=clamp(camera.state.y-dy/k,0,Math.max(0,worldH-canvas.clientHeight/k));camera.state.follow=false}
 function pinchBase(){const p=[...pointers.values()];if(p.length>=2){const dx=p[1].x-p[0].x,dy=p[1].y-p[0].y;lastPinch=Math.hypot(dx,dy);lastAngle=Math.atan2(dy,dx);lastCenter={x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2}}}
 canvas.style.touchAction="none";
