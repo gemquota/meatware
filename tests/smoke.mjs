@@ -11,7 +11,10 @@ try{
  const page=await browser.newPage({viewport:{width:1280,height:800}});
  const errors=[];page.on("pageerror",e=>errors.push(e.message));
  await page.goto("http://127.0.0.1:4173/discrete.html",{waitUntil:"networkidle"});
- await page.waitForFunction(()=>!!window.MeatwareDiscrete);
+ await page.waitForFunction(()=>!!window.MeatwareDiscrete&&!!window.MeatwareCamera);
+ await page.waitForSelector("#primitive-controls .mw-slider");
+ const ui=await page.evaluate(()=>({sliders:document.querySelectorAll("#primitive-controls .mw-slider").length,camera:!!document.querySelector("#mw-camera"),groups:document.querySelectorAll("#primitive-controls .mw-group").length}));
+ if(ui.sliders!==15||!ui.camera||ui.groups!==3)throw new Error("Slider/camera primitive UI incomplete: "+JSON.stringify(ui));
  const metrics=await page.evaluate(()=>{
   const sim=window.MeatwareDiscrete;document.getElementById("seed").value="31415";sim.reset();
   for(let i=0;i<12;i++)sim.step();const first=sim.snapshot();
@@ -23,6 +26,8 @@ try{
   return {deterministic,msPerStep,population:document.getElementById("count").textContent};
  });
  if(!metrics.deterministic)throw new Error("Discrete seeded replay/checkpoint round-trip failed");
+ const cameraState=await page.evaluate(()=>{const before=window.MeatwareCamera.state.zoom;document.querySelector("#mw-camera button:nth-child(2)").click();return {before,after:window.MeatwareCamera.state.zoom}});
+ if(!(cameraState.after>cameraState.before))throw new Error("Camera zoom control did not change camera state");
  if(!(await page.locator("#grazerCount").textContent()))throw new Error("Discrete ecology metrics did not render");
  await page.locator("#toggle").click();await page.locator("#step").click();
  if(errors.length)throw new Error("Browser errors: "+errors.join("; "));
