@@ -1,6 +1,6 @@
 # Meatware
 
-**Current experimental browser release:** `0.0.4` · [Release notes](RELEASE_NOTES.md)
+**Current experimental browser release:** `0.0.5` · [Release notes](RELEASE_NOTES.md)
 
 Primary reconstruction of an abstract computational substrate for studying emergence, persistent organisation, variation, inheritance-like transfer, selection and cumulative adaptation without hardcoding biological categories.
 
