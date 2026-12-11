@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'app.js'
+      - 'modular.js'
       - 'controls.js'
       - 'discrete.html'
       - 'tests/**'
@@ -24,6 +25,7 @@ jobs:
       - name: Syntax validation
         run: |
           node --check app.js
+          node --check modular.js
           node --check controls.js
           node --check tests/smoke.mjs
       - name: Browser smoke and benchmark
