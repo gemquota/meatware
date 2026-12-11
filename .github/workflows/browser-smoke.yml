@@ -5,6 +5,7 @@ on:
     paths:
       - 'app.js'
       - 'modular.js'
+      - 'macrobiome.js'
       - 'controls.js'
       - 'discrete.html'
       - 'tests/**'
@@ -26,6 +27,7 @@ jobs:
         run: |
           node --check app.js
           node --check modular.js
+          node --check macrobiome.js
           node --check controls.js
           node --check tests/smoke.mjs
       - name: Browser smoke and benchmark
