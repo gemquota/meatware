@@ -6,7 +6,7 @@ function fitZoom(){const r=canvas.getBoundingClientRect(),sx=r.width/900,sy=r.he
 const Z=[1,4,16],boundsKey="meatware-slider-bounds-v1",settingsKey="meatware-view-settings-v1";
 let savedBounds={};try{savedBounds=JSON.parse(localStorage.getItem(boundsKey)||"{}")}catch{}
 let savedView={};try{savedView=JSON.parse(localStorage.getItem(settingsKey)||"{}")}catch{}
-const view=window.MeatwareViewSettings=Object.assign({fractal:.78,field:.62,chroma:.78,organicScale:1,lineage:.58,resourceGlow:.62,trail:.35},savedView);
+const view=window.MeatwareViewSettings=Object.assign({fractal:.95,field:1,chroma:1,organicScale:1.25,lineage:.8,resourceGlow:.9,trail:.7},savedView);\nconst mod=window.MeatwareModular?.cfg||{};
 const camera=window.MeatwareCamera={state:{x:0,y:0,zoom:fitZoom(),rotation:0,follow:false},reset(){Object.assign(this.state,{x:0,y:0,zoom:fitZoom(),rotation:0,follow:false});syncCamera()}};
 function syncCamera(){const z=rows.get("camera.zoom"),r=rows.get("camera.rotation");if(z)z.setValue(camera.state.zoom,{emit:false});if(r)r.setValue(camera.state.rotation,{emit:false});document.querySelector("#mw-camera [data-follow]")?.classList.toggle("active",camera.state.follow);window.MeatwareDiscrete?.render?.()}
 const rows=new Map(),groups=[];
@@ -21,7 +21,7 @@ function position(v){return st.mode==="log"?Math.log(v/st.min)/Math.log(st.max/s
 function fromPosition(p){return st.mode==="log"?st.min*Math.pow(st.max/st.min,p):st.min+(st.max-st.min)*p}
 function snap(v){const step=st.step/Z[st.level];return clamp(st.min+Math.round((v-st.min)/step)*step,st.min,st.max)}
 function paint(){const p=clamp(position(st.value),0,1);input.value=String(Math.round(p*1000));out.textContent=fmt(st.value)+(def.unit||"");minBtn.textContent=fmt(st.min);maxBtn.textContent=fmt(st.max);mode.textContent=st.mode.toUpperCase();mode.disabled=st.min<=0;zoom.textContent=Z[st.level]+"×";zoomLabel.textContent=st.level?"precision ×"+Z[st.level]:"full range";el.classList.toggle("is-zoomed",st.level>0)}
-function emit(commit=false){if(def.target){const target=$(def.target);if(target){target.value=String(st.value);target.dispatchEvent(new Event("input",{bubbles:true}));if(commit)target.dispatchEvent(new Event("change",{bubbles:true}))}}else if(def.key.startsWith("view.")){view[def.key.slice(5)]=st.value;localStorage.setItem(settingsKey,JSON.stringify(view));if(window.MeatwareInvalidateVisualCache)window.MeatwareInvalidateVisualCache()}else if(def.key==="camera.zoom"){camera.state.zoom=st.value;camera.state.follow=false;syncCamera()}else if(def.key==="camera.rotation"){camera.state.rotation=st.value;syncCamera()}}
+function emit(commit=false){if(def.target){const target=$(def.target);if(target){target.value=String(st.value);target.dispatchEvent(new Event("input",{bubbles:true}));if(commit)target.dispatchEvent(new Event("change",{bubbles:true}))}}else if(def.key.startsWith("view.")){view[def.key.slice(5)]=st.value;localStorage.setItem(settingsKey,JSON.stringify(view));if(window.MeatwareInvalidateVisualCache)window.MeatwareInvalidateVisualCache()}else if(def.key.startsWith("modular.")){mod[def.key.slice(8)]=st.value;localStorage.setItem("meatware-modular-settings-v1",JSON.stringify(mod))}else if(def.key==="camera.zoom"){camera.state.zoom=st.value;camera.state.follow=false;syncCamera()}else if(def.key==="camera.rotation"){camera.state.rotation=st.value;syncCamera()}}
 function set(v,opts={}){st.value=clamp(opts.snap===false?v:snap(v),st.min,st.max);paint();if(opts.emit!==false)emit(!!opts.commit);return st.value}
 function zoomLevel(level){const old=st.value;st.level=level;const factor=Z[level],span=(st.baseMax-st.baseMin)/factor,center=clamp(old,st.baseMin,st.baseMax),lo=clamp(center-span/2,st.baseMin,st.baseMax-span);st.min=lo;st.max=lo+span;set(old,{emit:false});paint()}
 function restoreRange(){st.min=st.baseMin;st.max=st.baseMax;st.level=0;set(def.value,{emit:false});paint()}
@@ -57,14 +57,25 @@ const appearance=[
 {key:"view.resourceGlow",label:"Resource intensity",help:"Brightness and apparent size of resource nodes.",min:0,max:1,step:.01,value:view.resourceGlow},
 {key:"view.trail",label:"Motion traces",help:"Opacity of short-lived movement traces.",min:0,max:1,step:.01,value:view.trail}
 ];
+const modularDefs=[
+{key:"modular.joinRadius",label:"Conjoin radius",help:"Capture distance for compatible organisms to form modular assemblies.",min:12,max:72,step:1,value:mod.joinRadius??34,unit:" px"},
+{key:"modular.joinDrive",label:"Conjoin drive",help:"Rate at which nearby compatible organisms recruit into super-organisms.",min:0,max:2.5,step:.01,value:mod.joinDrive??.72},
+{key:"modular.groupCohesion",label:"Assembly elasticity",help:"Strength of internal spring links and group shape retention.",min:0,max:2,step:.01,value:mod.groupCohesion??.72},
+{key:"modular.collision",label:"Collision fidelity",help:"Positional correction, impulse response and contact friction.",min:.1,max:1.5,step:.01,value:mod.collision??.92},
+{key:"modular.fieldStrength",label:"Field influence",help:"Strength of diffuse environmental fields on motion and phenotype.",min:0,max:2.2,step:.01,value:mod.fieldStrength??.85},
+{key:"modular.fieldDiffusion",label:"Field diffusion",help:"Spatial reach and softness of morphogenetic field gradients.",min:.3,max:2.2,step:.01,value:mod.fieldDiffusion??.8},
+{key:"modular.morphRate",label:"Continuous morphogenesis",help:"Rate of gradual change in size, speed, sociality, avoidance and body form.",min:.05,max:2,step:.01,value:mod.morphRate??.55},
+{key:"modular.veinPulse",label:"Vein signalling",help:"Pulse intensity and thickness of colour-coded inter-organism connections.",min:0,max:2,step:.01,value:mod.veinPulse??.82},
+{key:"modular.psychedelia",label:"Psychedelic intensity",help:"Spectral field bloom, chromatic interference and luminous organic overlays.",min:0,max:2.5,step:.01,value:mod.psychedelia??1}
+];
 const cameraDefs=[
 {key:"camera.zoom",label:"Camera zoom",help:"Magnification. Pinch, wheel or drag the view to navigate.",min:.35,max:8,step:.01,value:fitZoom()},
 {key:"camera.rotation",label:"Camera rotation",help:"Rotate the 2D world plane.",min:-3.14,max:3.14,step:.01,value:0,unit:" rad"}
 ];
-group("ECOLOGY · 06 PARAMETERS",ecology,true);group("VISUAL FIELD · 07 PARAMETERS",appearance,false);group("CAMERA · 02 PARAMETERS",cameraDefs,false);
+group("ECOLOGY · 06 PARAMETERS",ecology,true);group("VISUAL FIELD · 07 PARAMETERS",appearance,false);group("MORPHOGENESIS · 09 PARAMETERS",modularDefs,true);group("CAMERA · 02 PARAMETERS",cameraDefs,false);
 const old=document.querySelector(".controls");if(old){old.hidden=true;old.style.display="none"}
 const actions=document.createElement("div");actions.className="mw-global-actions";actions.innerHTML='<button type="button" id="mw-reset-all">RESET ALL PARAMETERS</button><span>Bounds and view settings persist locally</span>';root.append(actions);
-$("mw-reset-all").onclick=()=>{groups.forEach(g=>g.defs.forEach(x=>rows.get(x.key)?.resetBounds()));savedBounds={};localStorage.removeItem(boundsKey)};
+$("mw-reset-all").onclick=()=>{groups.forEach(g=>g.defs.forEach(x=>rows.get(x.key)?.resetBounds()));savedBounds={};localStorage.removeItem(boundsKey);Object.assign(mod,{joinRadius:34,joinDrive:.72,groupCohesion:.72,collision:.92,fieldStrength:.85,fieldDiffusion:.8,morphRate:.55,veinPulse:.82,psychedelia:1});localStorage.removeItem("meatware-modular-settings-v1")};
 function cameraButton(label,fn,title){const b=document.createElement("button");b.type="button";b.textContent=label;b.title=title||label;b.addEventListener("click",fn);return b}
 const camPanel=document.createElement("div");camPanel.id="mw-camera";camPanel.setAttribute("aria-label","Camera controls");
 camPanel.append(cameraButton("−",()=>{camera.state.zoom=clamp(camera.state.zoom/1.25,.35,8);camera.state.follow=false;syncCamera()},"Zoom out"),cameraButton("+",()=>{camera.state.zoom=clamp(camera.state.zoom*1.25,.35,8);camera.state.follow=false;syncCamera()},"Zoom in"),cameraButton("FIT",()=>{Object.assign(camera.state,{x:0,y:0,zoom:fitZoom(),rotation:0,follow:false});syncCamera()},"Fit world"),cameraButton("MACRO",()=>{camera.state.zoom=3.2;camera.state.follow=false;syncCamera()},"Macro inspection view"),cameraButton("FOLLOW",()=>{const p=window.MeatwareDiscrete?.cameraTarget?.();if(p){camera.state.follow=!camera.state.follow;if(!camera.state.follow){camera.state.x=p.x-450;camera.state.y=p.y-270}}else camera.state.follow=false;camPanel.querySelector('[data-follow]')?.classList.toggle("active",camera.state.follow);syncCamera()},"Follow selected entity"),cameraButton("RESET",()=>camera.reset(),"Reset camera"));
@@ -88,6 +99,6 @@ const style=document.createElement("style");style.textContent="\
 .mw-global-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid #8effdc25;padding-top:8px}.mw-global-actions button{font-size:8px;padding:6px 8px}.mw-global-actions span{font-size:8px;color:#7e9996}\
 #mw-camera{position:absolute;z-index:4;right:14px;top:82px;display:flex;gap:4px;padding:5px;border:1px solid #8effdc35;border-radius:9px;background:#061519d9}#mw-camera button{min-width:30px;padding:6px 8px;font:9px ui-monospace,monospace;border:1px solid #8effdc32;background:#0b2424;color:#b8fbe6}#mw-camera button.active{background:#285448;color:#fff}\
 @media(max-width:600px){#mw-camera{top:70px;right:8px;gap:3px;padding:4px}#mw-camera button{min-width:27px;padding:6px 5px;font-size:8px}#primitive-controls{max-height:45vh}.mw-slider-track{grid-template-columns:30px minmax(50px,1fr) 30px}}";
-document.head.append(style);
+style.textContent += "\\n:root{--accent:#f38cff;--hot:#9dff71}\\n.mw-group summary{color:#f0a5ff!important}.mw-slider input[type=range]{accent-color:#f38cff}.mw-slider output{color:#a7ffef!important}.mw-slider .mw-param{color:#f3b8ff!important}#mw-camera{border-color:#f38cff80!important;background:#170d28ed!important}#mw-camera button{border-color:#e17cff60!important;background:#21113b!important;color:#e8caff!important}";document.head.append(style);
 window.MeatwareInvalidateVisualCache=()=>{window.dispatchEvent(new Event("meatware:visual-change"))};
 })();
