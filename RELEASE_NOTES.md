@@ -1,17 +1,15 @@
-# Meatware 0.0.2
+# Meatware discrete 0.0.3
 
-**Release type:** experimental engineering release  
-**Architecture:** discrete entities, relations and agent ecology
+**Release type:** visual experimental release  
+**Theme:** bioluminescent mycelium and procedural organic fractals
 
-## Changes
-- Deterministic PRNG state is explicit and included in checkpoints.
-- Save/load and export/import now preserve the random stream, counters, parameters, lineage and population state.
-- Import validates IDs, finite numeric values, diets and resource records before replacing the active world.
-- Wrapped-world cohesion now uses minimum-image relative offsets, avoiding the false centre-of-world pull at the seam.
-- Added grazer population and mean-energy diagnostics.
-- Added Chromium smoke tests for seeded replay, checkpoint round-trip, controls and runtime errors.
+## Visual changes
+- Added recursive branching mycelium structures with tapered, softly glowing branches.
+- Added drifting luminous spore particles and pulsing endpoints.
+- Reworked the atmosphere, palette, controls and metrics around deep teal, ultraviolet, mint and coral bioluminescence.
+- Preserved the discrete simulation rules and state format.
 
-## Known limits
-- The engine is a bounded 2D toy ecology, not a biological model.
-- Neighbour search remains all-pairs and population-capped.
-- Trait inheritance is intentionally simple; no sex, explicit mating or multi-stage life history is modeled in this release.
+## Verification scope
+- Existing deterministic replay and checkpoint tests remain the functional baseline.
+- This release is a rendering and interface change, not a new ecology model.
+- Procedural branch artwork is generated locally at runtime and does not require image assets.
