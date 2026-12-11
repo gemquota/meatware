@@ -1,6 +1,6 @@
 (()=>{"use strict";
 const $=id=>document.getElementById(id),canvas=$("world"),ctx=canvas.getContext("2d"),logEl=$("events");
-let seed=Number($("seed").value)||42,rngState=42,agents=[],food=[],links=[],tick=0,running=true,selected=null,last=0,raf=0,nextId=1,births=0,predations=0;
+let seed=Number($("seed").value)||42,rngState=42,agents=[],food=[],links=[],tick=0,running=true,selected=null,last=0,raf=0,nextId=1,births=0,predations=0,agentBuckets=[],foodBuckets=[];
 const rand=()=>{rngState=(rngState+0x6D2B79F5)>>>0;let t=rngState;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
 const randSeed=s=>{rngState=(Number(s)>>>0)||0x6D2B79F5};
 const W=900,H=540,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -15,7 +15,7 @@ const cell=(x,y)=>((Math.floor(y/cellSize)%rows+rows)%rows)*cols+((Math.floor(x/
 for(let i=0;i<agents.length;i++)buckets[cell(agents[i].x,agents[i].y)].push(i);
 for(let i=0;i<agents.length;i++){
 let a=agents[i];if(dead.has(a.id))continue;
-let cdx=0,cdy=0,avx=0,avy=0,repX=0,repY=0,n=0,prey=null,pd=Infinity;
+let cdx=0,cdy=0,avx=0,avy=0,repX=0,repY=0,n=0,prey=null,preyDx=0,preyDy=0,pd=Infinity;
 const cx=Math.floor(a.x/cellSize),cy=Math.floor(a.y/cellSize),seen=new Set();
 for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
 const key=((cy+oy)%rows+rows)%rows*cols+((cx+ox)%cols+cols)%cols;
@@ -24,7 +24,7 @@ for(const j of buckets[key]){
 if(i===j)continue;let b=agents[j];if(dead.has(b.id))continue;
 let dx=b.x-a.x,dy=b.y-a.y;dx-=Math.round(dx/W)*W;dy-=Math.round(dy/H)*H;let d2=dx*dx+dy*dy;
 if(d2<radius2){let d=Math.sqrt(d2)+.001;cdx+=dx;cdy+=dy;avx+=b.vx;avy+=b.vy;n++;if(d<radius*.42){repX-=dx/d;repY-=dy/d}}
-if(a.diet==="predator"&&b.diet==="grazer"&&b.age>20&&d2<pd&&d2<radius2*9){pd=d2;prey={b,dx,dy}}
+if(a.diet==="predator"&&b.diet==="grazer"&&b.age>20&&d2<pd&&d2<radius2*9){pd=d2;prey=b;preyDx=dx;preyDy=dy}
 }
 }
 let nearest=null,nd=Infinity;
@@ -38,7 +38,7 @@ a.x=wrap(a.x+a.vx,W);a.y=wrap(a.y+a.vy,H);a.energy-=a.diet==="predator"?.00125+s
 if(a.energy>repro&&a.age>220&&agents.length+next.length<260&&rand()<(a.diet==="predator"?.0018:.003)){a.energy*=.53;let child=makeAgent(wrap(a.x+(rand()-.5)*24,W),wrap(a.y+(rand()-.5)*24,H),a.id);child.trait.speed=clamp(a.trait.speed+(rand()-.5)*mutation,.4,1.8);child.trait.social=clamp(a.trait.social+(rand()-.5)*mutation,0,1);child.trait.size=clamp(a.trait.size+(rand()-.5)*mutation,.4,1.8);child.diet=a.diet;next.push(child);births++;links.push({a:a.id,b:child.id,type:"parent"})}
 if(a.energy>.02)next.push(a)
 }
-agents=next.filter(a=>!dead.has(a.id));food=food.filter(f=>f.value>0);
+let write=0;for(let i=0;i<next.length;i++){const a=next[i];if(!dead.has(a.id))next[write++]=a}next.length=write;agents=next;\nwrite=0;for(let i=0;i<food.length;i++)if(food[i].value>0)food[write++]=food[i];food.length=write;
 const season=.5+.5*Math.sin(tick/1800*Math.PI*2);if(food.length<Number($("food").value||90)*1.35&&rand()<(.12+.42*season))food.push({x:rand()*W,y:rand()*H,value:.8});
 tick++;if(tick%60===0)note("Population "+agents.length+" · resources "+food.length)
 }
