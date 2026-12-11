@@ -20,11 +20,27 @@ header{position:relative;z-index:1;height:78px;padding:0 clamp(15px,3vw,42px);bo
 main{position:relative;z-index:1}.view iframe{background:#080b13}.foot{bottom:13px;right:18px;color:#c1c5b866;font:9px ui-monospace,monospace;letter-spacing:.18em}
 @media(max-width:600px){header{height:66px}.brand h1{font-size:15px}.tabs{height:66px}.tab{padding:7px 10px;border-radius:12px 12px 12px 4px}.tab strong{font-size:12px}.tab small{font-size:7px;letter-spacing:.08em}}
 </style>
+<style id="meatware-fractal-biolume">
+:root{--mint:#8effdc;--violet:#c3a1ff;--coral:#ff9bd8;--acid:#d7ff83}
+body{background:radial-gradient(ellipse at 12% 0%,#10443e99 0,transparent 44%),radial-gradient(ellipse at 92% 4%,#42245e88 0,transparent 43%),radial-gradient(ellipse at 50% 110%,#17443a77 0,transparent 45%),#050910}
+body:before{opacity:.28;background:conic-gradient(from 20deg at 50% 50%,transparent,#5effd52e,transparent,#b58bff38,transparent,#ff8ecb20,transparent);filter:blur(85px);animation:hubFractalDrift 44s ease-in-out infinite alternate}
+@keyframes hubFractalDrift{to{transform:translate3d(2%,-3%,0) rotate(28deg) scale(1.15)}}
+header{border-color:#8effdc24;background:#060c12b5}
+.mark{border-color:#8effdc99;color:#9affdf;box-shadow:0 0 26px #60ffd522, inset 0 0 12px #60ffd51c}
+.eyebrow{color:#8effdc;text-shadow:0 0 18px #60ffd544}
+.brand h1{color:#f3f1e9;text-shadow:0 0 26px #8effdc25}
+.tabs{background:#071018aa;border-color:#b58bff22}
+.tab{border-color:#a5ffe01c;background:linear-gradient(135deg,#ffffff07,#ffffff01);border-radius:18px 18px 18px 5px}
+.tab[aria-selected=true]{background:linear-gradient(115deg,#123b35,#211832);border-color:#8effdc88;box-shadow:0 0 30px #60ffd51c,inset 0 0 22px #60ffd512}
+.tab[data-world=field][aria-selected=true]{background:linear-gradient(115deg,#193a48,#332047);border-color:#b58bff99;box-shadow:0 0 30px #b58bff1c}
+.tab strong{color:#f1eee7}.tab small{color:#aabbb5}
+.foot{color:#a4c9bd88}
+</style>
 </head><body>
 <header><div class="brand"><div class="mark">M</div><div><div class="eyebrow">MEATWARE / RESEARCH ENVIRONMENT</div><h1>COMPARATIVE WORLDS</h1></div></div><div class="right"><span class="sub">TWO ARCHITECTURES · ONE EXPERIMENTAL FRAME</span><a href="https://github.com/gemquota/meatware">SOURCE ↗</a></div></header>
 <nav class="tabs" role="tablist" aria-label="Simulation architecture"><button class="tab" role="tab" aria-selected="true" data-world="discrete"><strong>01 / DISCRETE</strong><small>ENTITIES · RELATIONS · AGENTS</small></button><button class="tab" role="tab" aria-selected="false" data-world="field"><strong>02 / CONTINUOUS</strong><small>FIELDS · FLUX · REACTION</small></button></nav>
-<main><section class="view active" id="discreteView" role="tabpanel"><iframe title="Discrete entity simulation" src="discrete.html?v=0.0.2" allow="fullscreen"></iframe></section><section class="view" id="fieldView" role="tabpanel"><iframe title="Continuous field simulation" src="https://gemquota.github.io/meatware-/field.html?v=0.0.2" allow="fullscreen"></iframe></section><div class="foot">MEATWARE // EXPERIMENTAL RELEASE · 0.0.2</div></main>
+<main><section class="view active" id="discreteView" role="tabpanel"><iframe title="Discrete entity simulation" src="discrete.html?v=0.0.3" allow="fullscreen"></iframe></section><section class="view" id="fieldView" role="tabpanel"><iframe title="Continuous field simulation" src="https://gemquota.github.io/meatware-/field.html?v=0.0.3" allow="fullscreen"></iframe></section><div class="foot">MEATWARE // EXPERIMENTAL RELEASE · 0.0.3</div></main>
 <script>
 (()=>{const tabs=[...document.querySelectorAll(".tab")],views={discrete:document.getElementById("discreteView"),field:document.getElementById("fieldView")};function select(name){for(const t of tabs){const on=t.dataset.world===name;t.setAttribute("aria-selected",String(on));t.tabIndex=on?0:-1}for(const [k,v] of Object.entries(views))v.classList.toggle("active",k===name);history.replaceState(null,"","#"+name)}tabs.forEach(t=>t.addEventListener("click",()=>select(t.dataset.world)));if(location.hash==="#field")select("field");addEventListener("keydown",e=>{if(e.altKey&&e.key==="ArrowRight")select("field");if(e.altKey&&e.key==="ArrowLeft")select("discrete")})})();
-</script><!-- release: psychedelic-organic-20261211 -->
+</script><!-- release: bioluminescent-fractal-0.0.3 -->
 </body></html>
