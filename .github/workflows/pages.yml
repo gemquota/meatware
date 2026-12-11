@@ -7,6 +7,7 @@ on:
       - 'discrete.html'
       - 'app.js'
       - 'controls.js'
+      - 'modular.js'
       - 'VERSION'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
