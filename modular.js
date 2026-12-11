@@ -12,9 +12,9 @@ return g}
 function update({agents,tick}){worldAgents.clear();for(const a of agents)worldAgents.set(a.id,a);let collisions=0;
 for(const a of agents){if(!a.form)a.form={lobes:3+(a.id%5),elongation:1,asym:.12,hue:(a.id*47)%360,pulse:a.id*.7};if(!a.baseTrait)a.baseTrait={...a.trait};if(a.superId&&!groups.has(a.superId))delete a.superId}
 for(const f of fields){f.x=wrap(f.x+f.vx,W);f.y=wrap(f.y+f.vy,H);f.phase+=.003;f.radius=f.baseRadius*(.84+.16*Math.sin(tick*.006+f.phase));f.strength=f.baseStrength*(.78+.22*Math.sin(tick*.009+f.phase*1.7))}
-const cell=34,cols=Math.ceil(W/cell),rows=Math.ceil(H/cell),buckets=Array.from({length:cols*rows},()=>[]),key=(x,y)=>wrap(Math.floor(y/cell),rows)*cols+wrap(Math.floor(x/cell),cols);
+const cell=34,cols=Math.ceil(W/cell),rows=Math.ceil(H/cell),bucketCount=cols*rows,key=(x,y)=>wrap(Math.floor(y/cell),rows)*cols+wrap(Math.floor(x/cell),cols);if(modBuckets.length!==bucketCount)modBuckets=Array.from({length:bucketCount},()=>[]);else for(const bucket of modBuckets)bucket.length=0;const buckets=modBuckets;
 for(let i=0;i<agents.length;i++)buckets[key(agents[i].x,agents[i].y)].push(i);
-const pairs=[];
+const pairs=modPairs;pairs.length=0;
 for(let i=0;i<agents.length;i++){const a=agents[i],cx=Math.floor(a.x/cell),cy=Math.floor(a.y/cell);
 for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++)for(const j of buckets[wrap(cy+oy,rows)*cols+wrap(cx+ox,cols)])if(j>i){const b=agents[j];let dx=b.x-a.x,dy=b.y-a.y;dx-=Math.round(dx/W)*W;dy-=Math.round(dy/H)*H;const d2=dx*dx+dy*dy;pairs.push([a,b,dx,dy,d2])}}
 for(let pass=0;pass<3;pass++)for(const [a,b] of pairs){let dx=b.x-a.x,dy=b.y-a.y;dx-=Math.round(dx/W)*W;dy-=Math.round(dy/H)*H;const d2=dx*dx+dy*dy,d=Math.sqrt(d2)+.001,ra=(3+a.energy*2)*a.trait.size,rb=(3+b.energy*2)*b.trait.size,reach=ra+rb;
