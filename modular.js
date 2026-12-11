@@ -1,6 +1,6 @@
 (()=>{"use strict";
 const W=900,H=540,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),wrap=(v,m)=>(v%m+m)%m;
-const cfg=window.MeatwareModularSettings=Object.assign({joinRadius:34,joinDrive:1.15,groupCohesion:.72,collision:.92,fieldStrength:.85,fieldDiffusion:.8,morphRate:.55,veinPulse:.82,psychedelia:1},window.MeatwareModularSettings||{});
+const cfg=window.MeatwareModularSettings=Object.assign({joinRadius:48,joinDrive:1.15,groupCohesion:.72,collision:.92,fieldStrength:.85,fieldDiffusion:.8,morphRate:.55,veinPulse:.82,psychedelia:1},window.MeatwareModularSettings||{});
 let groups=new Map(),fields=[],nextGroup=1,worldAgents=new Map(),modBuckets=[],modPairs=[],lastStats={groups:0,conjoined:0,fields:0,collisions:0};
 function init(seed=42){groups.clear();nextGroup=1;fields=[];for(let i=0;i<8;i++){const a=i*2.399963+seed*.0007;fields.push({id:i,type:["attract","repel","morph","scale","chromatic","vortex","social","flow"][i],x:wrap(W*(.12+((i*37+seed)%73)/100),W),y:wrap(H*(.13+((i*61+seed)%71)/100),H),vx:Math.cos(a)*(.07+i%3*.025),vy:Math.sin(a)*(.06+i%2*.03),radius:86+(i%4)*25,baseRadius:86+(i%4)*25,strength:.65+(i%3)*.18,baseStrength:.65+(i%3)*.18,phase:a})}}
 function supportRadius(a,theta,r){const e=clamp(a.form?.elongation||1,.55,1.8),ang=Math.atan2(a.vy,a.vx),major=r*e,minor=r*(2-e),c=Math.cos(theta-ang),q=Math.sin(theta-ang);return Math.sqrt(major*major*c*c+minor*minor*q*q)}
