@@ -1,0 +1,30 @@
+name: Browser verification
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app.js'
+      - 'controls.js'
+      - 'discrete.html'
+      - 'tests/**'
+      - '.github/workflows/browser-smoke.yml'
+  workflow_dispatch:
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: npm install --no-save playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Syntax validation
+        run: |
+          node --check app.js
+          node --check controls.js
+          node --check tests/smoke.mjs
+      - name: Browser smoke and benchmark
+        run: node tests/smoke.mjs
