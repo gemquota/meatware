@@ -1,33 +1,23 @@
-name: Browser runtime validation
+name: Meatware 0.0.2 browser verification
 on:
   push:
     branches: [main]
     paths:
       - 'app.js'
-      - 'index.html'
       - 'discrete.html'
+      - 'index.html'
+      - 'tests/**'
       - '.github/workflows/web-runtime.yml'
   workflow_dispatch:
 jobs:
-  syntax-and-contract:
+  browser-smoke:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Parse browser runtime
-        run: node --check app.js
-      - name: Check page contract
-        env:
-          SIM_HTML: discrete.html
-          REQUIRED_IDS: 'world runstate count resources predators relations generation toggle step reset spawn population radius repro speed food mutation seed save load export import file fullscreen events inspect'
-        run: |
-          node <<'NODE'
-          const fs = require('node:fs');
-          const html = fs.readFileSync(process.env.SIM_HTML, 'utf8');
-          const missing = process.env.REQUIRED_IDS.split(/\s+/).filter(id => !html.includes('id="' + id + '"'));
-          if (missing.length) throw new Error('Missing runtime controls: ' + missing.join(', '));
-          if (!html.includes('app.js?v=')) throw new Error('Versioned runtime script missing');
-          console.log('Browser runtime syntax and page contract passed.');
-          NODE
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --check app.js
+      - run: node tests/smoke.mjs
