@@ -6,7 +6,8 @@ function fitZoom(){const r=canvas.getBoundingClientRect(),sx=r.width/900,sy=r.he
 const Z=[1,4,16],boundsKey="meatware-slider-bounds-v1",settingsKey="meatware-view-settings-v1";
 let savedBounds={};try{savedBounds=JSON.parse(localStorage.getItem(boundsKey)||"{}")}catch{}
 let savedView={};try{savedView=JSON.parse(localStorage.getItem(settingsKey)||"{}")}catch{}
-const view=window.MeatwareViewSettings=Object.assign({fractal:.95,field:1,chroma:1,organicScale:1.25,lineage:.8,resourceGlow:.9,trail:.7},savedView);\nconst mod=window.MeatwareModular?.cfg||{};try{Object.assign(mod,JSON.parse(localStorage.getItem("meatware-modular-settings-v1")||"{}"))}catch{}
+const view=window.MeatwareViewSettings=Object.assign({fractal:.95,field:1,chroma:1,organicScale:1.25,lineage:.8,resourceGlow:.9,trail:.7},savedView);
+const mod=window.MeatwareModular?.cfg||{};try{Object.assign(mod,JSON.parse(localStorage.getItem("meatware-modular-settings-v1")||"{}"))}catch{}
 const camera=window.MeatwareCamera={state:{x:0,y:0,zoom:fitZoom(),rotation:0,follow:false},reset(){Object.assign(this.state,{x:0,y:0,zoom:fitZoom(),rotation:0,follow:false});syncCamera()}};
 function syncCamera(){const z=rows.get("camera.zoom"),r=rows.get("camera.rotation");if(z)z.setValue(camera.state.zoom,{emit:false});if(r)r.setValue(camera.state.rotation,{emit:false});document.querySelector("#mw-camera [data-follow]")?.classList.toggle("active",camera.state.follow);window.MeatwareDiscrete?.render?.()}
 const rows=new Map(),groups=[];
