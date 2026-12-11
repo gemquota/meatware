@@ -11,11 +11,11 @@ try{
  const page=await browser.newPage({viewport:{width:1280,height:800}});
  const errors=[];page.on("pageerror",e=>errors.push(e.message));
  await page.goto("http://127.0.0.1:4173/discrete.html",{waitUntil:"networkidle"});
- await page.waitForFunction(()=>!!window.MeatwareDiscrete&&!!window.MeatwareCamera);
+ await page.waitForFunction(()=>!!window.MeatwareDiscrete&&!!window.MeatwareCamera&&!!window.MeatwareModular);
  await page.locator(".dock details > summary").click();
  await page.waitForSelector("#primitive-controls .mw-slider");
  const ui=await page.evaluate(()=>({sliders:document.querySelectorAll("#primitive-controls .mw-slider").length,camera:!!document.querySelector("#mw-camera"),groups:document.querySelectorAll("#primitive-controls .mw-group").length}));
- if(ui.sliders!==15||!ui.camera||ui.groups!==3)throw new Error("Slider/camera primitive UI incomplete: "+JSON.stringify({ui,errors}));
+ if(ui.sliders!==24||!ui.camera||ui.groups!==4)throw new Error("Slider/camera primitive UI incomplete: "+JSON.stringify({ui,errors}));
  const metrics=await page.evaluate(()=>{
   const sim=window.MeatwareDiscrete;document.getElementById("seed").value="31415";sim.reset();
   for(let i=0;i<12;i++)sim.step();const first=sim.snapshot();
@@ -27,6 +27,8 @@ try{
   return {deterministic,msPerStep,population:document.getElementById("count").textContent};
  });
  if(!metrics.deterministic)throw new Error("Discrete seeded replay/checkpoint round-trip failed");
+ const modular=await page.evaluate(()=>{const m=window.MeatwareModular,old=m.snapshot(),oldCfg={...m.cfg};m.init(77);Object.assign(m.cfg,{joinRadius:60,joinDrive:2.5,fieldStrength:0,collision:1.5});const a={id:9001,x:100,y:100,vx:0,vy:0,energy:1,age:1,trait:{size:1,speed:1,social:1,avoid:1},diet:"grazer"},b={id:9002,x:101,y:100,vx:0,vy:0,energy:1,age:1,trait:{size:1,speed:1,social:1,avoid:1},diet:"grazer"};let joined=false;for(let t=0;t<180;t++){m.update({agents:[a,b],tick:t});if(a.superId&&a.superId===b.superId){joined=true;if(t>4)break}}const separation=Math.hypot(a.x-b.x,a.y-b.y),stats=m.inspect();m.restore(old);Object.assign(m.cfg,oldCfg);return{joined,separation,fields:stats.fields}});
+ if(!modular.joined||modular.separation<8||modular.fields!==8)throw new Error("Modular assembly, collision or diffuse-field test failed: "+JSON.stringify(modular));
  const cameraState=await page.evaluate(()=>{const before=window.MeatwareCamera.state.zoom;document.querySelector("#mw-camera button:nth-child(2)").click();return {before,after:window.MeatwareCamera.state.zoom}});
  if(!(cameraState.after>cameraState.before))throw new Error("Camera zoom control did not change camera state");
  if(!(await page.locator("#grazerCount").textContent()))throw new Error("Discrete ecology metrics did not render");
