@@ -39,3 +39,11 @@
 - Browser checks for all 24 sliders, camera controls, modular joining, diffuse fields and conjoined collision separation.
 - Rust validation remains part of the release workflow.
 - Desktop CI benchmark is not an Android Adreno 710 performance claim.
+
+
+## 0.0.6 — Transparent fluid ecology
+- Removed the decorative full-screen background, radial world wash, fractal mycelium wallpaper, and broad decorative contour bands. The simulation canvas now clears to transparency.
+- Reworked modular communication into soft, undulating, multi-strand colour ribbons with irregular, low-contrast assembly envelopes instead of crisp dashed links and hard perimeter outlines.
+- Replaced distinct entity boundary rings with overlapping translucent membrane lobes and asymmetrical internal folds.
+- Increased per-entity phenotype spread and continuous variation in size, speed, sociality, avoidance, lobe count, elongation, asymmetry, and hue.
+- Diffuse fields now drift, pulse, and vary their radius and strength on multiple timescales.
