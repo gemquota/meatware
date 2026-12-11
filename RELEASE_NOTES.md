@@ -1,27 +1,41 @@
-# Meatware discrete 0.0.4
+# Meatware discrete 0.0.5
 
-**Release type:** visual and interaction upgrade  
-**Theme:** recursive spectral ecology · abstract organic geometry · navigable field
+**Release type:** modular organism and morphogenetic field upgrade  
+**Visual direction:** full-spectrum psychedelic ecology · bioluminescent super-organisms · shifting diffuse fields
+
+## Modular super-organisms
+- Nearby socially compatible organisms can recruit into assemblies of up to 14 members.
+- Members remain individually simulated organisms with independent energy, age, traits and motion.
+- Elastic internal links preserve a flexible assembly rather than collapsing members into one sprite.
+- Assemblies can recruit additional organisms and merge with nearby compatible assemblies.
+- Pulsing, travelling colour signals follow internal links; a second closed perimeter vein wraps around the whole assembly.
+
+## Collision and dynamics
+- Spatially bucketed organism contacts.
+- Three-pass iterative positional correction, mass-weighted response, restitution and tangential friction.
+- Stronger contact friction between conjoined members.
+- Elastic spring constraints preserve assembly geometry while allowing deformation.
+- Contact solving occurs after the base movement step and before rendering.
+
+## Diffuse morphogenetic fields
+- Eight drifting field sources: attract, repel, morph, scale, chromatic, vortex, social and flow.
+- Soft radial falloff and continuously shifting field radii/strength.
+- Fields affect motion, speed, size, sociality, avoidance, body elongation, asymmetry, lobe count and coloration.
+- Morphology and phenotype change gradually rather than switching between fixed forms.
 
 ## Visual system
-- Rebuilt the cached mycelium layer with denser recursive branching, elliptical interference structures and luminous spore nodes.
-- Added spectral morphology contours and tendrils to agents without per-agent blur or expensive post-processing.
-- Added controls for fractal complexity, field interference, spectral range, morphology scale, lineage visibility, resource intensity and motion traces.
-- Kept procedural geometry cached offscreen; visual complexity controls invalidate the cache only when changed.
+- Full-spectrum branching fractals over an indigo/violet field.
+- Animated diffuse colour gradients, interference rings and spectral contours.
+- Organisms continuously deform through multi-lobed silhouettes and changing body proportions.
+- Veins pulse across members and around the complete assembly.
 
-## Slider primitive
-- Replaced the six basic ecology ranges with 15 grouped parameter sliders across ecology, visual field and camera.
-- Added editable min/max bounds, linear/log scale switching, 1×/4×/16× precision zoom, parameter help, individual/group/all resets and local persistence.
-- Kept the existing simulation inputs as the compatibility interface; slider changes do not reconstruct the simulation engine.
-
-## Camera
-- Added drag pan, wheel zoom, touch pinch zoom, two-finger rotation, selected-entity following, fit-world and macro presets.
-- Camera transforms affect rendering and entity picking, not simulation coordinates.
-- Capped canvas backing resolution to reduce mobile fill cost.
+## Controls
+- 24 slider primitives in four groups: ecology, visual field, morphogenesis and camera.
+- Added controls for recruitment, assembly elasticity, collision fidelity, field influence/diffusion, morphogenesis, vein signalling and psychedelic intensity.
+- Existing precision zoom, editable bounds, linear/log modes, resets and local persistence remain.
 
 ## Verification
-- Seeded replay and checkpoint round-trip pass.
-- Browser smoke verifies the 15 sliders, camera controls and live metrics.
-- Rust validation passes.
-- The browser benchmark measures the desktop CI environment only; it is not an Android Adreno 710 FPS claim.
-- This remains a rendering and interaction release, not a new ecology model.
+- Seeded replay and checkpoint round-trip.
+- Browser checks for all 24 sliders, camera controls, modular joining, diffuse fields and conjoined collision separation.
+- Rust validation remains part of the release workflow.
+- Desktop CI benchmark is not an Android Adreno 710 performance claim.
