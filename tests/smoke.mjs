@@ -12,6 +12,7 @@ try{
  const errors=[];page.on("pageerror",e=>errors.push(e.message));
  await page.goto("http://127.0.0.1:4173/discrete.html",{waitUntil:"networkidle"});
  await page.waitForFunction(()=>!!window.MeatwareDiscrete&&!!window.MeatwareCamera);
+ await page.locator(".dock details > summary").click();
  await page.waitForSelector("#primitive-controls .mw-slider");
  const ui=await page.evaluate(()=>({sliders:document.querySelectorAll("#primitive-controls .mw-slider").length,camera:!!document.querySelector("#mw-camera"),groups:document.querySelectorAll("#primitive-controls .mw-group").length}));
  if(ui.sliders!==15||!ui.camera||ui.groups!==3)throw new Error("Slider/camera primitive UI incomplete: "+JSON.stringify(ui));
