@@ -56,3 +56,11 @@
 - Added animated Platonic-style face nets that unfold and refold through changing base orientations.
 - Added diffuse gas clouds with multiple density layers and changing opacity.
 - Added pseudo-3D geometric knot filaments that loosen and re-form as animated torus-knot paths.
+
+
+## 0.0.8 — 54-species radiation and boundary conditions
+- Replaced the six coarse visual labels with a 54-species taxonomy: six distinct families, three subfamilies per family, and three named species per subfamily.
+- Every new organism receives a deterministic family, subfamily, species ID, and species name; subfamily/species variants alter geometry, component counts, folding, and colour phase rather than merely changing a label.
+- Added family-specific locomotion signatures and continuous phenotype modulation, including field-driven movement, morphology, and chromatic drift.
+- Added a live world-wrap / solid-border toggle; edge distance, movement, collision correction, and visible boundary treatment follow the selected mode.
+- Raised the population control to 2,200 and the reproduction/manual-spawn ceiling to 2,600 (10× the previous 260 cap). Resource replenishment scales with population. This raises the supported population ceiling; it is not a claim that every device sustains 10× throughput.
