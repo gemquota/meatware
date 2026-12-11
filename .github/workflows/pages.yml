@@ -4,6 +4,9 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'discrete.html'
+      - 'app.js'
+      - 'VERSION'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
