@@ -61,7 +61,7 @@ const cameraDefs=[
 {key:"camera.rotation",label:"Camera rotation",help:"Rotate the 2D world plane.",min:-3.14,max:3.14,step:.01,value:0,unit:" rad"}
 ];
 group("ECOLOGY · 06 PARAMETERS",ecology,true);group("VISUAL FIELD · 07 PARAMETERS",appearance,false);group("CAMERA · 02 PARAMETERS",cameraDefs,false);
-const old=$(".controls");if(old)old.hidden=true;
+const old=$(".controls");if(old){old.hidden=true;old.style.display="none"}
 const actions=document.createElement("div");actions.className="mw-global-actions";actions.innerHTML='<button type="button" id="mw-reset-all">RESET ALL PARAMETERS</button><span>Bounds and view settings persist locally</span>';root.append(actions);
 $("#mw-reset-all").onclick=()=>{groups.forEach(g=>g.defs.forEach(x=>rows.get(x.key)?.resetBounds()));savedBounds={};localStorage.removeItem(boundsKey)};
 function cameraButton(label,fn,title){const b=document.createElement("button");b.type="button";b.textContent=label;b.title=title||label;b.addEventListener("click",fn);return b}
