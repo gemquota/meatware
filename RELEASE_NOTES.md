@@ -70,7 +70,7 @@
 - Expanded the simulated world to 2,846 × 1,708 units (approximately 10× the prior world area) while preserving the original aspect ratio and adapting camera pan/follow scaling.
 - Increased the default starting population from 80 to 640, the population control maximum from 2,200 to 17,600, and the reproduction/manual-spawn ceiling from 2,600 to 20,800 (8× the previous supported ceiling).
 - Increased modular super-organism capacity to 48 members and strengthened recruitment/assembly merging so nearby groups can coalesce into larger colonies.
-- Added 18 species/subfamily-scoped morphogenetic fields in addition to eight global fields. New field behaviours include orbital, pulsed, shear, lattice, membrane, spiral, folding and resonance dynamics; fields also couple their phases and positions.
+- Added 54 individually species-scoped morphogenetic fields in addition to eight global fields. Each of the 54 species has a dedicated field source. New field behaviours include orbital, pulsed, shear, lattice, membrane, spiral, folding and resonance dynamics; fields also couple their phases and positions.
 - Added three animated elliptical harmonic resonators. Their interference patterns are rendered as nested background ellipses and feed back into organism movement, morphology and colour.
 - Expanded individual architecture traits, appendages, orbiting organelles, symmetry and membrane variation. Rebuilt the unfolding-polyhedron family with hinged multi-face nets that continuously fold into and unfold from projected polyhedral shells.
 - The larger population is a configurable ceiling, not a claim of 8× throughput. High populations require device profiling and may need reduced visual detail or simulation LOD.
