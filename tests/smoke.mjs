@@ -12,15 +12,19 @@ try{
  const errors=[];page.on("pageerror",e=>errors.push(e.message));
  await page.goto("http://127.0.0.1:4173/discrete.html",{waitUntil:"networkidle"});
  await page.waitForFunction(()=>!!window.MeatwareDiscrete);
- const deterministic=await page.evaluate(()=>{
+ const metrics=await page.evaluate(()=>{
   const sim=window.MeatwareDiscrete;document.getElementById("seed").value="31415";sim.reset();
   for(let i=0;i<12;i++)sim.step();const first=sim.snapshot();
   sim.reset();for(let i=0;i<12;i++)sim.step();const second=sim.snapshot();
-  sim.load(JSON.parse(first));return first===second&&sim.snapshot()===first;
+  sim.load(JSON.parse(first));const deterministic=first===second&&sim.snapshot()===first;
+  document.getElementById("population").value="220";document.getElementById("population").dispatchEvent(new Event("change"));
+  document.getElementById("food").value="180";document.getElementById("radius").value="150";sim.reset();
+  const start=performance.now();for(let i=0;i<120;i++)sim.step();const msPerStep=(performance.now()-start)/120;
+  return {deterministic,msPerStep,population:document.getElementById("count").textContent};
  });
- if(!deterministic)throw new Error("Discrete seeded replay/checkpoint round-trip failed");
+ if(!metrics.deterministic)throw new Error("Discrete seeded replay/checkpoint round-trip failed");
  if(!(await page.locator("#grazerCount").textContent()))throw new Error("Discrete ecology metrics did not render");
  await page.locator("#toggle").click();await page.locator("#step").click();
  if(errors.length)throw new Error("Browser errors: "+errors.join("; "));
- console.log("Discrete browser smoke passed: seeded replay, checkpoint round-trip, controls, metrics.");
+ console.log("Discrete browser smoke passed: seeded replay, checkpoint round-trip, controls, metrics. Benchmark: "+metrics.msPerStep.toFixed(2)+" ms/step at configured 220-agent / 180-resource ceiling.");
 }finally{await browser.close();server.close()}
