@@ -104,6 +104,8 @@ function renderDetail({ctx,agents,tick}){
  ctx.restore();
  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation="source-over";ctx.fillStyle="rgba(0,0,0,.72)";ctx.fillRect(10,(window.innerHeight||540)-30,250,20);ctx.font="10px ui-monospace,monospace";ctx.fillStyle="#d6dfd6";ctx.fillText("LIVING WORLDS · "+hosts.length+" turtle habitats · "+agents.filter(a=>a.host).length+" supported",17,(window.innerHeight||540)-16);ctx.restore();
 }
+function snapshot(){return hosts.map(h=>({...h}))}
+function restore(state){if(!Array.isArray(state)||state.length!==hosts.length)return;hosts=state.map(h=>({...h}))}
 function inspect(){return hosts.map(h=>({name:h.name,health:h.health,occupants:0}))}
-window.MeatwareMacro={init,spawnPoint,renderBase,renderDetail,ecology,inspect};
+window.MeatwareMacro={init,spawnPoint,renderBase,renderDetail,ecology,inspect,snapshot,restore};
 })();
