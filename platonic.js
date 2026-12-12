@@ -29,18 +29,24 @@ function makeGeometry(type){
  for(let f=0;f<faces.length;f++)for(let k=0;k<faces[f].length;k++){const a=faces[f][k],b=faces[f][(k+1)%faces[f].length],key=Math.min(a,b)+":"+Math.max(a,b);if(!edges.has(key))edges.set(key,[]);edges.get(key).push({face:f,a,b})}
  const adj=faces.map(()=>[]);
  for(const pair of edges.values())if(pair.length===2){adj[pair[0].face].push({face:pair[1].face,a:pair[0].a,b:pair[0].b});adj[pair[1].face].push({face:pair[0].face,a:pair[0].a,b:pair[0].b})}
- const nets=faces.map(()=>null),placed=new Set([0]);nets[0]={};const base=faces[0],n=base.length;
- const side=1,rad=side/(2*Math.sin(Math.PI/n)),apothem=side/(2*Math.tan(Math.PI/n));
- const start=-Math.PI/2;for(let i=0;i<n;i++){const a=start+i*TAU/n;nets[0][base[i]]=[Math.cos(a)*rad,Math.sin(a)*rad]}
- const queue=[0];
- while(queue.length){const fi=queue.shift(),parent=faces[fi],coords=nets[fi],pc=parent.reduce((p,id)=>[p[0]+coords[id][0]/parent.length,p[1]+coords[id][1]/parent.length],[0,0]);
-  for(const edge of adj[fi]){const ni=edge.face;if(placed.has(ni))continue;const child=faces[ni],ia=child.indexOf(edge.a),ib=child.indexOf(edge.b),A=coords[edge.a],B=coords[edge.b],dx=B[0]-A[0],dy=B[1]-A[1],len=Math.hypot(dx,dy)||1,mid=[(A[0]+B[0])/2,(A[1]+B[1])/2],perp=[-dy/len,dx/len],sideSign=Math.sign(perp[0]*(pc[0]-mid[0])+perp[1]*(pc[1]-mid[1]))||1,center=[mid[0]-perp[0]*apothem*sideSign,mid[1]-perp[1]*apothem*sideSign],rr=len/(2*Math.sin(Math.PI/child.length)),angA=Math.atan2(A[1]-center[1],A[0]-center[0]);let best=null;
-   for(const sign of [-1,1]){const pts=child.map((_,idx)=>{const ang=angA+sign*(idx-ia)*TAU/child.length;return[center[0]+rr*Math.cos(ang),center[1]+rr*Math.sin(ang)]});const err=Math.hypot(pts[ib][0]-B[0],pts[ib][1]-B[1]);if(!best||err<best.err)best={pts,err}}
-   nets[ni]={};child.forEach((id,k)=>nets[ni][id]=best.pts[k]);placed.add(ni);queue.push(ni);
+ const nets=faces.map((_,root)=>{
+  const layout=faces.map(()=>null),placed=new Set([root]),base=faces[root],n=base.length;
+  layout[root]={};
+  const side=1,rad=side/(2*Math.sin(Math.PI/n)),apothem=side/(2*Math.tan(Math.PI/n)),start=-Math.PI/2;
+  for(let i=0;i<n;i++){const ang=start+i*TAU/n;layout[root][base[i]]=[Math.cos(ang)*rad,Math.sin(ang)*rad]}
+  const queue=[root];
+  while(queue.length){const fi=queue.shift(),parent=faces[fi],coords=layout[fi],pc=parent.reduce((p,id)=>[p[0]+coords[id][0]/parent.length,p[1]+coords[id][1]/parent.length],[0,0]);
+   for(const edge of adj[fi]){const ni=edge.face;if(placed.has(ni))continue;const child=faces[ni],ia=child.indexOf(edge.a),ib=child.indexOf(edge.b),A=coords[edge.a],B=coords[edge.b],dx=B[0]-A[0],dy=B[1]-A[1],len=Math.hypot(dx,dy)||1,mid=[(A[0]+B[0])/2,(A[1]+B[1])/2],perp=[-dy/len,dx/len],sideSign=Math.sign(perp[0]*(pc[0]-mid[0])+perp[1]*(pc[1]-mid[1]))||1,center=[mid[0]-perp[0]*apothem*sideSign,mid[1]-perp[1]*apothem*sideSign],rr=len/(2*Math.sin(Math.PI/child.length)),angA=Math.atan2(A[1]-center[1],A[0]-center[0]);let best=null;
+    for(const sign of [-1,1]){const pts=child.map((_,idx)=>{const ang=angA+sign*(idx-ia)*TAU/child.length;return[center[0]+rr*Math.cos(ang),center[1]+rr*Math.sin(ang)]});const err=Math.hypot(pts[ib][0]-B[0],pts[ib][1]-B[1]);if(!best||err<best.err)best={pts,err}}
+    layout[ni]={};child.forEach((id,k)=>layout[ni][id]=best.pts[k]);placed.add(ni);queue.push(ni);
+   }
   }
- }
- let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;for(const net of nets)for(const p of Object.values(net)){minX=Math.min(minX,p[0]);minY=Math.min(minY,p[1]);maxX=Math.max(maxX,p[0]);maxY=Math.max(maxY,p[1])}
- const scale=2/Math.max(maxX-minX,maxY-minY);for(const net of nets)for(const p of Object.values(net)){p[0]=(p[0]-(minX+maxX)/2)*scale;p[1]=(p[1]-(minY+maxY)/2)*scale}
+  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  for(const net of layout)for(const p of Object.values(net||{})){minX=Math.min(minX,p[0]);minY=Math.min(minY,p[1]);maxX=Math.max(maxX,p[0]);maxY=Math.max(maxY,p[1])}
+  const scale=2/Math.max(maxX-minX,maxY-minY);
+  for(const net of layout)for(const p of Object.values(net||{})){p[0]=(p[0]-(minX+maxX)/2)*scale;p[1]=(p[1]-(minY+maxY)/2)*scale}
+  return layout;
+ });
  const normals=faces.map(face=>norm(cross(sub(v[face[1]],v[face[0]]),sub(v[face[2]],v[face[0]]))));
  return{type,v,faces,nets,normals};
 }
@@ -55,7 +61,7 @@ function render({ctx,tick}){if(!solids.length)init(W,H);for(const s of solids){
  const faceIndex=(s.face+Math.floor((tick*.009+s.phase)/(Math.PI*2)))%g.faces.length;
  const spin=tick*.002+s.phase,rot=orientToBottom(g.normals[faceIndex],spin),scale=s.scale,netScale=scale*1.48,faceOrder=g.faces.map((face,i)=>({i,z:face.reduce((n,id)=>n+rot(g.v[id])[2]/face.length,0)})).sort((a,b)=>a.z-b.z);
  const points=g.v.map(p=>rot(p)),project=p=>[s.x+p[0]*scale,s.y+p[1]*scale-p[2]*scale*.32];
- for(const {i} of faceOrder){const face=g.faces[i],solidPts=face.map(id=>project(points[id])),net=g.nets[i],netPts=face.map(id=>[s.x+net[id][0]*netScale,s.y+net[id][1]*netScale]);const pts=solidPts.map((p,k)=>[p[0]+(netPts[k][0]-p[0])*(1-f),p[1]+(netPts[k][1]-p[1])*(1-f)]);ctx.beginPath();pts.forEach((p,k)=>k?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();const light=42+Math.max(0,points[face[0]][2])*12;ctx.fillStyle="hsla("+s.hue+",54%,"+light+"%,"+(.28+.24*f)+")";ctx.strokeStyle="hsla("+s.hue+",72%,"+(68+14*(1-f))+"%,"+(.72+.22*(1-f))+")";ctx.lineWidth=1.2;ctx.fill();ctx.stroke()}
+ for(const {i} of faceOrder){const face=g.faces[i],solidPts=face.map(id=>project(points[id])),net=g.nets[faceIndex][i],netPts=face.map(id=>[s.x+net[id][0]*netScale,s.y+net[id][1]*netScale]);const pts=solidPts.map((p,k)=>[p[0]+(netPts[k][0]-p[0])*(1-f),p[1]+(netPts[k][1]-p[1])*(1-f)]);ctx.beginPath();pts.forEach((p,k)=>k?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();const light=42+Math.max(0,points[face[0]][2])*12;ctx.fillStyle="hsla("+s.hue+",54%,"+light+"%,"+(.28+.24*f)+")";ctx.strokeStyle="hsla("+s.hue+",72%,"+(68+14*(1-f))+"%,"+(.72+.22*(1-f))+")";ctx.lineWidth=f<.12?1.55:1.05;ctx.lineJoin="round";ctx.fill();ctx.stroke()}
  // A restrained vertex marker makes the changing face orientation legible.
  if(f>.78){const p=project(points[g.faces[faceIndex][0]]);ctx.beginPath();ctx.arc(p[0],p[1],2.1,0,TAU);ctx.fillStyle="rgba(255,255,255,.8)";ctx.fill()}
  }}
