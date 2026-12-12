@@ -9,7 +9,7 @@ const specs=[
 ];
 function init(w,h,seed=42){
  W=w;H=h;lastTick=0;
- hosts=specs.map((s,i)=>({name:s[0],x:s[1]*W,y:s[2]*H,rx:s[3]*W,ry:s[4]*H,shell:s[5],plate:s[6],angle:s[7],phase:(seed+i*71)*.17,vx:Math.sin(seed+i*13)*.035,vy:Math.cos(seed+i*19)*.025,health:1,kind:i}));
+ hosts=specs.map((s,i)=>({name:s[0],x:s[1]*W,y:s[2]*H,rx:s[3]*W,ry:s[4]*H,shell:s[5],plate:s[6],angle:s[7],phase:(seed+i*71)*.17,vx:Math.sin(seed+i*13)*.035,vy:Math.cos(seed+i*19)*.025,health:1,kind:i}));const nested=hosts[3],carrier=hosts[2];nested.parent=carrier.name;nested.rx=W*.073;nested.ry=H*.082;nested.offsetX=carrier.rx*.30;nested.offsetY=-carrier.ry*.12;nested.x=carrier.x+nested.offsetX;nested.y=carrier.y+nested.offsetY;nested.vx=0;nested.vy=0;
 }
 function inside(h,x,y,pad=1){const dx=(x-h.x)/h.rx,dy=(y-h.y)/h.ry;return dx*dx+dy*dy<=pad*pad}
 function hostAt(x,y){let best=null,dBest=Infinity;for(const h of hosts){const dx=(x-h.x)/h.rx,dy=(y-h.y)/h.ry,d=dx*dx+dy*dy;if(d<dBest){dBest=d;best=h}}return{host:best,d:dBest}}
