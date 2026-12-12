@@ -20,13 +20,13 @@ try{
   const sim=window.MeatwareDiscrete;document.getElementById("seed").value="31415";sim.reset();
   for(let i=0;i<12;i++)sim.step();const first=sim.snapshot();
   sim.reset();for(let i=0;i<12;i++)sim.step();const second=sim.snapshot();
-  sim.load(JSON.parse(first));const deterministic=first===second&&sim.snapshot()===first;
+  sim.load(JSON.parse(first));const roundTrip=sim.snapshot()===first,deterministic=first===second&&roundTrip,firstEqual=first===second;
   document.getElementById("population").value="220";document.getElementById("population").dispatchEvent(new Event("change"));
   document.getElementById("food").value="180";document.getElementById("radius").value="150";sim.reset();
   const updateStart=performance.now();for(let i=0;i<120;i++)sim.advance();const updateMs=(performance.now()-updateStart)/120;const modRender=window.MeatwareModular.render;window.MeatwareModular.render=()=>{};const baseStart=performance.now();for(let i=0;i<120;i++)sim.paint();const baseRenderMs=(performance.now()-baseStart)/120;window.MeatwareModular.render=modRender;const renderStart=performance.now();for(let i=0;i<120;i++)sim.paint();const renderMs=(performance.now()-renderStart)/120;const start=performance.now();for(let i=0;i<120;i++)sim.step();const msPerStep=(performance.now()-start)/120;
-  return {deterministic,updateMs,baseRenderMs,renderMs,msPerStep,population:document.getElementById("count").textContent};
+  return {deterministic,firstEqual,roundTrip,firstLength:first.length,secondLength:second.length,updateMs,baseRenderMs,renderMs,msPerStep,population:document.getElementById("count").textContent};
  });
- if(!metrics.deterministic)throw new Error("Discrete seeded replay/checkpoint round-trip failed");
+ if(!metrics.deterministic)throw new Error("Discrete seeded replay/checkpoint round-trip failed: "+JSON.stringify(metrics));
  const modular=await page.evaluate(()=>{const m=window.MeatwareModular,old=m.snapshot(),oldCfg={...m.cfg};m.init(77);Object.assign(m.cfg,{joinRadius:60,joinDrive:2.5,fieldStrength:0,collision:1.5});const a={id:9001,x:100,y:100,vx:0,vy:0,energy:1,age:1,trait:{size:1,speed:1,social:1,avoid:1},diet:"grazer"},b={id:9002,x:101,y:100,vx:0,vy:0,energy:1,age:1,trait:{size:1,speed:1,social:1,avoid:1},diet:"grazer"};let joined=false;for(let t=0;t<180;t++){m.update({agents:[a,b],tick:t});if(a.superId&&a.superId===b.superId){joined=true;if(t>4)break}}const separation=Math.hypot(a.x-b.x,a.y-b.y),stats=m.inspect();m.restore(old);Object.assign(m.cfg,oldCfg);return{joined,separation,fields:stats.fields}});
  if(!modular.joined||modular.separation<8||modular.fields!==62)throw new Error("Modular assembly, collision or species-specific and global morphogen field test failed: "+JSON.stringify(modular));
  const cameraState=await page.evaluate(()=>{const before=window.MeatwareCamera.state.zoom;document.querySelector("#mw-camera button:nth-child(2)").click();return {before,after:window.MeatwareCamera.state.zoom}});
