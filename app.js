@@ -45,7 +45,7 @@ if(a.energy>.02)next.push(a)
 let write=0;for(let i=0;i<next.length;i++){const a=next[i];if(!dead.has(a.id))next[write++]=a}next.length=write;const previousAgents=agents;agents=next;nextAgents=previousAgents;
 write=0;for(let i=0;i<food.length;i++)if(food[i].value>0)food[write++]=food[i];food.length=write;
 const season=.5+.5*Math.sin(tick/1800*Math.PI*2);if(food.length<Math.max(Number($("food").value||90),Math.ceil(agents.length*.62))*1.35&&rand()<(.12+.42*season)){food.push({x:rand()*W,y:rand()*H,value:.8})}
-window.MeatwareModular?.update({agents,tick});for(let i=agents.length-1;i>=0;i--)if(agents[i].energy<=.02||agents[i].y>H+160||agents[i].x<-160||agents[i].x>W+160)agents.splice(i,1);tick++;if(tick%60===0){const m=window.MeatwareModular?.inspect?.()||{};note("Population "+agents.length+" · super-organisms "+(m.groups||0)+" · resources "+food.length)}
+window.MeatwareModular?.update({agents,tick});for(let i=agents.length-1;i>=0;i--)if(agents[i].energy<=.02||agents[i].y>H+160||agents[i].x<-160||agents[i].x>W+160)agents.splice(i,1);tick++;window.MeatwarePlatonic?.update?.(tick);if(tick%60===0){const m=window.MeatwareModular?.inspect?.()||{};note("Population "+agents.length+" · super-organisms "+(m.groups||0)+" · resources "+food.length)}
 }
 function resize(){let r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.35);canvas.width=Math.round(r.width*d);canvas.height=Math.round(r.height*d);render()}
 let myceliumLayer=null,myceliumCacheKey="";
