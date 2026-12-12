@@ -6,7 +6,7 @@ const randSeed=s=>{rngState=(Number(s)>>>0)||0x6D2B79F5};
 const aspect=Math.max(.25,Math.min(4,(window.innerWidth||900)/(window.innerHeight||540))),area=2846*1708*2,W=Math.round(Math.sqrt(area*aspect)),H=Math.round(Math.sqrt(area/aspect)),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function note(s){let d=document.createElement("div");d.textContent="T"+tick+" · "+s;logEl.prepend(d);while(logEl.children.length>40)logEl.lastChild.remove()}
 function makeAgent(x,y,parent){return{id:nextId++,x,y,vx:(rand()-.5)*2,vy:(rand()-.5)*2,energy:.38+rand()*.72,age:0,trait:{speed:.38+rand()*1.45,social:rand(),avoid:.25+rand()*1.45,size:.48+rand()*1.45},diet:rand()<.17?"predator":"grazer",parent:parent||null}}
-let worldWrap=true;window.MeatwareBoundary={get wrap(){return worldWrap}};const boundaryDelta=(d,size)=>worldWrap?d-Math.round(d/size)*size:d;
+let worldWrap=false;window.MeatwareBoundary={get wrap(){return worldWrap}};const boundaryDelta=(d,size)=>worldWrap?d-Math.round(d/size)*size:d;
 function reset(){seed=Number($("seed").value)||42;randSeed(seed);window.MeatwareModular?.init(seed);window.MeatwareMacro?.init(W,H,seed);agents=[];food=[];links=[];tick=0;nextId=1;births=0;predations=0;selected=null;for(let i=0;i<Number($("population").value);i++){const p=window.MeatwareMacro?.spawnPoint?.()||{x:rand()*W,y:rand()*H};const a=makeAgent(p.x,p.y);a.host=p.host;agents.push(a)}const resourceTarget=Math.max(Number($("food").value||90),Math.ceil(agents.length*.62));for(let i=0;i<resourceTarget;i++){const p=window.MeatwareMacro?.spawnPoint?.()||{x:rand()*W,y:rand()*H};food.push({x:p.x,y:p.y,host:p.host,value:.6+rand()*.8})}note("World seeded "+seed+" · "+agents.length+" entities");render()}
 function wrap(v,m){return(v%m+m)%m}
 function update(){
