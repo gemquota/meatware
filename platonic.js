@@ -49,16 +49,17 @@ function orientToBottom(normal,spin){const target=[0,0,-1],axis=cross(normal,tar
  const cs=Math.cos(spin),sn=Math.sin(spin);return p=>{const x=R[0][0]*p[0]+R[0][1]*p[1]+R[0][2]*p[2],y=R[1][0]*p[0]+R[1][1]*p[1]+R[1][2]*p[2],z=R[2][0]*p[0]+R[2][1]*p[1]+R[2][2]*p[2];return[x*cs-y*sn,x*sn+y*cs,z]}}
 let W=1,H=1,solids=[];
 function init(w,h,seed=42){W=w;H=h;solids=geometries.map((g,i)=>({g,x:W*(.14+i*.18),y:H*(.48+Math.sin(i*2.2)*.13),vx:Math.cos(seed*.01+i*2)*(.22+i*.025),vy:Math.sin(seed*.013+i*1.7)*.12,phase:i*.83,face:(seed+i*3)%g.faces.length,scale:Math.min(W,H)*(.045+i*.003),hue:[190,42,270,145,12][i]}))}
-function render({ctx,tick}){if(!solids.length)init(W,H);for(const s of solids){s.x+=s.vx*.18;s.y+=s.vy*.18;if(s.x<s.scale*2||s.x>W-s.scale*2)s.vx*=-1;if(s.y<s.scale*2||s.y>H-s.scale*2)s.vy*=-1;
- const g=s.g,cycle=(tick*.009+s.phase)%(Math.PI*2),fold=cycle<Math.PI*.72?1-.5*(1-Math.cos(cycle/.72/Math.PI*Math.PI)):0;let f;if(cycle<Math.PI*.72)f=.5+.5*Math.cos(cycle/(Math.PI*.72)*Math.PI);else if(cycle<Math.PI*1.18)f=0;else f=.5-.5*Math.cos((cycle-Math.PI*1.18)/(Math.PI*.82)*Math.PI);f=clamp(f,0,1);
- if(cycle<.025)s.face=(s.face+1)%g.faces.length;
- const spin=tick*.002+s.phase,rot=orientToBottom(g.normals[s.face],spin),scale=s.scale,netScale=scale*1.48,faceOrder=g.faces.map((face,i)=>({i,z:face.reduce((n,id)=>n+rot(g.v[id])[2]/face.length,0)})).sort((a,b)=>a.z-b.z);
+function update(){for(const s of solids){s.x+=s.vx*.18;s.y+=s.vy*.18;if(s.x<s.scale*2||s.x>W-s.scale*2)s.vx*=-1;if(s.y<s.scale*2||s.y>H-s.scale*2)s.vy*=-1}}
+function render({ctx,tick}){if(!solids.length)init(W,H);for(const s of solids){
+ const g=s.g,cycle=(tick*.009+s.phase)%(Math.PI*2);let f;if(cycle<Math.PI*.72)f=.5+.5*Math.cos(cycle/(Math.PI*.72)*Math.PI);else if(cycle<Math.PI*1.18)f=0;else f=.5-.5*Math.cos((cycle-Math.PI*1.18)/(Math.PI*.82)*Math.PI);f=clamp(f,0,1);
+ const faceIndex=(s.face+Math.floor((tick*.009+s.phase)/(Math.PI*2)))%g.faces.length;
+ const spin=tick*.002+s.phase,rot=orientToBottom(g.normals[faceIndex],spin),scale=s.scale,netScale=scale*1.48,faceOrder=g.faces.map((face,i)=>({i,z:face.reduce((n,id)=>n+rot(g.v[id])[2]/face.length,0)})).sort((a,b)=>a.z-b.z);
  const points=g.v.map(p=>rot(p)),project=p=>[s.x+p[0]*scale,s.y+p[1]*scale-p[2]*scale*.32];
  for(const {i} of faceOrder){const face=g.faces[i],solidPts=face.map(id=>project(points[id])),net=g.nets[i],netPts=face.map(id=>[s.x+net[id][0]*netScale,s.y+net[id][1]*netScale]);const pts=solidPts.map((p,k)=>[p[0]+(netPts[k][0]-p[0])*(1-f),p[1]+(netPts[k][1]-p[1])*(1-f)]);ctx.beginPath();pts.forEach((p,k)=>k?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();const light=42+Math.max(0,points[face[0]][2])*12;ctx.fillStyle="hsla("+s.hue+",54%,"+light+"%,"+(.28+.24*f)+")";ctx.strokeStyle="hsla("+s.hue+",72%,"+(68+14*(1-f))+"%,"+(.72+.22*(1-f))+")";ctx.lineWidth=1.2;ctx.fill();ctx.stroke()}
  // A restrained vertex marker makes the changing face orientation legible.
- if(f>.78){const p=project(points[g.faces[s.face][0]]);ctx.beginPath();ctx.arc(p[0],p[1],2.1,0,TAU);ctx.fillStyle="rgba(255,255,255,.8)";ctx.fill()}
+ if(f>.78){const p=project(points[g.faces[faceIndex][0]]);ctx.beginPath();ctx.arc(p[0],p[1],2.1,0,TAU);ctx.fillStyle="rgba(255,255,255,.8)";ctx.fill()}
  }}
 function snapshot(){return solids.map(s=>({x:s.x,y:s.y,vx:s.vx,vy:s.vy,phase:s.phase,face:s.face}))}
 function restore(a){if(!Array.isArray(a)||a.length!==geometries.length)return;solids.forEach((s,i)=>Object.assign(s,a[i]))}
-window.MeatwarePlatonic={init,render,snapshot,restore,inspect:()=>geometries.map(g=>({name:g.type,faces:g.faces.length,net:g.nets.length}))};
+window.MeatwarePlatonic={init,update,render,snapshot,restore,inspect:()=>geometries.map(g=>({name:g.type,faces:g.faces.length,net:g.nets.length}))};
 })();
