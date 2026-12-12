@@ -8,6 +8,7 @@ on:
       - 'app.js'
       - 'controls.js'
       - 'modular.js'
+      - 'macrobiome.js'
       - 'VERSION'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
