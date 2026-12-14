@@ -43,11 +43,12 @@ button:active{transform:translateY(1px)}button:focus-visible,input:focus-visible
 <div class="legend"><span><i class="dot" style="color:#8effd6;background:#8effd6"></i> GLOW FRONDS</span><span><i class="dot" style="color:#ff82c7;background:#ff82c7"></i> SEGMENTED SKITTERS</span><span><i class="dot" style="color:#b79aff;background:#b79aff"></i> PELAGIC GLIDERS</span><span><i class="dot" style="color:#d7ff83;background:#d7ff83"></i> STALKER FAUNA</span></div>
 <div class="note">TAP THE WORLD TO INTRODUCE A NUTRIENT BLOOM · WATCH THE FOOD WEB ADAPT</div></div></section>
 <div id="hint">DRAG TO PAN · PINCH TO ZOOM · TAP TO SEED</div>
+<script src="camera.js"></script>
 <script>(()=>{'use strict';
 const canvas=document.getElementById('world'),ctx=canvas.getContext('2d',{alpha:false,desynchronized:true}),$=id=>document.getElementById(id);
 let w=0,h=0,dpr=1,tick=0,seed=91731,running=true,last=0,acc=0,lastDraw=0,fauna=[],flora=[],spores=[],slime=[],links=[],food=[],eggs=[],vents=[],overhangs=[],brineLake=null;
 const FOOTPRINT=[1.55,2.15,1.9,2.55,3.05,2.8,1.45,2.2];
-let camera={x:0,y:0,zoom:1,min:1,max:4};
+let camera=null;
 function bodyRadius(a){return a.r*FOOTPRINT[a.type]}
 function collisionReach(a,angle){
  const local=angle-a.a,forward=Math.max(0,Math.cos(local)),side=Math.abs(Math.sin(local));
@@ -81,26 +82,40 @@ function segmentClosest(a,b){
 }
 function resolveTerrainCollision(a,segments){let lift=0,sideX=0,sideY=0;for(const p of segments){for(let k=0;k<=5;k++){const u=k/5,x=mix(p.ax,p.bx,u),y=mix(p.ay,p.by,u),penetration=y+p.r-(ground(clamp(x,0,w))-1);if(penetration>lift)lift=penetration;for(const shelf of overhangs)if(pointInPoly(x,y,shelf.poly)){const dx=x-shelf.x,dy=y-shelf.y,d=Math.hypot(dx,dy)||1;sideX+=dx/d*.08;sideY+=dy/d*.08}}}if(lift>0){a.y-=Math.min(lift*.9,a.r*1.8);if(a.vy>0)a.vy*=-.22;if(a.type===0||a.type===4)a.vy=0}a.x=clamp(a.x+sideX,8,w-8);a.y=Math.max(18,a.y+sideY)}
 function resolveFaunaCollisions(){
- // Rebuild after each correction pass so narrowphase tests use current positions.
- for(let pass=0;pass<2;pass++){const geometry=fauna.map(a=>buildCollisionSegments(a));for(let i=0;i<fauna.length;i++)for(let j=i+1;j<fauna.length;j++){
-  const a=fauna[i],b=fauna[j];if(a.state==='dead'||b.state==='dead')continue;
-  const dx=b.x-a.x,dy=b.y-a.y,extent=a.type===4?a.tailLength*.55:a.armReach,extentB=b.type===4?b.tailLength*.55:b.armReach,reachA=bodyRadius(a)+a.r*extent,reachB=bodyRadius(b)+b.r*extentB;
-  if(dx*dx+dy*dy>(reachA+reachB+8)**2)continue;
-  let best=null;
-  for(const sa of geometry[i])for(const sb of geometry[j]){
-   const hit=segmentClosest(sa,sb),penetration=hit.ra+hit.rb-hit.d;
-   if(penetration>0&&(!best||penetration>best.penetration))best={...hit,penetration};
+ // Broadphase on complete articulated AABBs, then iterative capsule narrowphase.
+ // Rebuild geometry every pass: appendages move with their owner after correction.
+ for(let pass=0;pass<6;pass++){
+  const active=fauna.filter(a=>a.state!=='dead'),n=active.length,geometry=active.map(buildCollisionSegments),cellSize=40,buckets=new Map(),pairs=new Set(),bounds=[];
+  for(let i=0;i<n;i++){
+   const parts=geometry[i];let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+   for(const p of parts){minX=Math.min(minX,p.ax-p.r,p.bx-p.r);minY=Math.min(minY,p.ay-p.r,p.by-p.r);maxX=Math.max(maxX,p.ax+p.r,p.bx+p.r);maxY=Math.max(maxY,p.ay+p.r,p.by+p.r)}
+   const box={minX,minY,maxX,maxY};bounds.push(box);
+   const x0=Math.floor(minX/cellSize),x1=Math.floor(maxX/cellSize),y0=Math.floor(minY/cellSize),y1=Math.floor(maxY/cellSize);
+   for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){
+    const key=cx+','+cy;let bucket=buckets.get(key);if(!bucket)buckets.set(key,bucket=[]);
+    for(const j of bucket)pairs.add(j*n+i);
+    bucket.push(i);
+   }
   }
-  if(!best)continue;
-  let nx=best.dx/(best.d||1e-5),ny=best.dy/(best.d||1e-5);
-  if(best.d<1e-4){const d=Math.hypot(dx,dy)||1;nx=-dx/d;ny=-dy/d}
-  const invA=1/Math.max(1,a.r*a.r),invB=1/Math.max(1,b.r*b.r),sum=invA+invB;
-  const correction=Math.min(best.penetration*.72,Math.max(.6,(a.r+b.r)*.3));
-  a.x+=nx*correction*invA/sum;a.y+=ny*correction*invA/sum;
-  b.x-=nx*correction*invB/sum;b.y-=ny*correction*invB/sum;
-  const closing=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;
-  if(closing<0){const impulse=-closing*.48;a.vx+=nx*impulse*invA/sum;a.vy+=ny*impulse*invA/sum;b.vx-=nx*impulse*invB/sum;b.vy-=ny*impulse*invB/sum}
- }}
+  for(const key of pairs){
+   const j=Math.floor(key/n),i=key-j*n,a=active[j],b=active[i],ba=bounds[j],bb=bounds[i];
+   if(ba.maxX<bb.minX||bb.maxX<ba.minX||ba.maxY<bb.minY||bb.maxY<ba.minY)continue;
+   let best=null;
+   for(const sa of geometry[j])for(const sb of geometry[i]){
+    const hit=segmentClosest(sa,sb),penetration=hit.ra+hit.rb-hit.d;
+    if(penetration>0&&(!best||penetration>best.penetration))best={...hit,penetration};
+   }
+   if(!best)continue;
+   let nx=best.dx/(best.d||1e-5),ny=best.dy/(best.d||1e-5);
+   if(best.d<1e-4){const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;nx=-dx/d;ny=-dy/d}
+   const invA=1/Math.max(.35,a.r*a.r),invB=1/Math.max(.35,b.r*b.r),sum=invA+invB;
+   const correction=best.penetration*.9;
+   a.x+=nx*correction*invA/sum;a.y+=ny*correction*invA/sum;
+   b.x-=nx*correction*invB/sum;b.y-=ny*correction*invB/sum;
+   const closing=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;
+   if(closing<0){const impulse=-closing*.62;a.vx+=nx*impulse*invA/sum;a.vy+=ny*impulse*invA/sum;b.vx-=nx*impulse*invB/sum;b.vy-=ny*impulse*invB/sum}
+  }
+ }
  for(const a of fauna)resolveTerrainCollision(a,buildCollisionSegments(a));
 }
 const TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},mix=(a,b,t)=>a+(b-a)*t,rgba=(c,a)=>'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';
@@ -118,9 +133,9 @@ let terrain=[],terrainBase=0;
 function ground(x){const i=clamp(Math.floor(x/Math.max(1,w)*(terrain.length-1)),0,terrain.length-2),t=x/Math.max(1,w)*(terrain.length-1)-i;return mix(terrain[i],terrain[i+1],t)}
 function pointInPoly(x,y,poly){let inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if(((a.y>y)!==(b.y>y))&&(x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x))inside=!inside}return inside}
 function makeFeatures(){overhangs=[];vents=[];for(let i=0;i<Math.max(2,Math.floor(w/520));i++){const x=w*(.16+i*.29)+(rand()-.5)*w*.07,base=ground(x),dir=i%2?1:-1,width=42+rand()*58,depth=18+rand()*30;overhangs.push({x,y:base-depth-20,width,poly:[{x:x-width*.5,y:base-depth},{x:x+dir*width*.65,y:base-depth-5},{x:x+dir*width*.62,y:base-depth+8},{x:x-width*.5,y:base-depth+10}]})}for(let i=0;i<Math.max(2,Math.floor(w/430));i++){const x=w*(.12+i*.31)+(rand()-.5)*w*.08;vents.push({x,y:ground(x),height:18+rand()*30,phase:rand()*TAU,rate:.5+rand()*.9})}const bx=w*(.48+(rand()-.5)*.16),bw=Math.min(w*.22,150+rand()*100);brineLake={x:bx,width:bw,depth:Math.min(40,h*.09),phase:rand()*TAU}}
-function resize(){const ow=w||innerWidth,oh=h||innerHeight;w=innerWidth;h=innerHeight;dpr=Math.min(devicePixelRatio||1,1.2);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);if(!terrain.length)makeTerrain();else{const ratio=h/oh;terrain=terrain.map(y=>y*ratio);for(const a of [...fauna,...flora,...food]){a.y*=ratio;a.x*=w/ow}}}
+function resize(){const ow=w||innerWidth,oh=h||innerHeight;w=innerWidth;h=innerHeight;dpr=Math.min(devicePixelRatio||1,1.2);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);if(!terrain.length)makeTerrain();else{const ratio=h/oh;terrain=terrain.map(y=>y*ratio);for(const a of [...fauna,...flora,...food]){a.y*=ratio;a.x*=w/ow}}camera?.clamp?.()}
 function makeTerrain(){terrain=[];terrainBase=h*.69;const n=180;let v=0;const ravines=[];for(let k=0;k<3;k++)ravines.push({at:.14+k*.31+rand()*.12,width:.018+rand()*.018,depth:h*(.09+rand()*.1)});for(let i=0;i<n;i++){const u=i/(n-1);v+=(rand()-.5)*h*.035;v*=.88;let y=terrainBase+v+Math.sin(i*.19)*h*.035+Math.sin(i*.061)*h*.045;for(const r of ravines){const d=(u-r.at)/r.width;y+=r.depth*Math.exp(-d*d*1.7)}if(u>.42&&u<.64)y+=Math.sin((u-.42)/.22*Math.PI)*h*.065;terrain.push(clamp(y,h*.48,h*.92))}makeFeatures()}
-addEventListener('resize',resize,{passive:true});resize();
+addEventListener('resize',resize,{passive:true});resize();camera=window.MeatwareCameraModule.create({canvas,getSize:()=>({width:w,height:h}),getWorld:()=>({width:w,height:h}),onTap:(x,y)=>bloom(x,y),maxZoom:8,controls:true});
 function plant(x,type){const y=ground(x);return{x,y,type,phase:rand()*TAU,age:rand()*500,scale:.12+Math.pow(rand(),1.5)*.28,health:.8+rand()*.2,food:1,bend:0,bendV:0}}
 function creature(x,type,parent){
  const mutation=Number($('mutation').value)/100,inherit=(key,base,spread)=>parent?clamp(parent[key]+(rand()-.5)*spread*mutation,base*.55,base*1.65):base*(1+(rand()-.5)*spread);
@@ -136,7 +151,7 @@ function seedWorld(){seed=91731;tick=0;fauna=[];flora=[];food=[];spores=[];slime
 function bloom(x=w*.5,y=h*.5){for(let i=0;i<36;i++){const xx=clamp(x+(rand()-.5)*180,0,w);food.push({x:xx,y:ground(xx)-4,life:1200,v:1})}for(let i=0;i<18;i++)spores.push({x,y,vx:(rand()-.5)*1.2,vy:-rand(),life:500})}
 function nearest(a,list,max,filter=()=>true){let best=null,bd=max*max;for(const b of list){if(!filter(b))continue;const dx=b.x-a.x,dy=b.y-a.y,d=dx*dx+dy*dy;if(d<bd){bd=d;best=b}}return best}
 function step(){tick++;const rate=Number($('activity').value)/100;for(const p of flora){p.age+=rate;p.phase+=.018*rate;p.health=Math.min(1,p.health+.0002);const flow=Math.sin(tick*.018+p.x*.012)+Math.cos(tick*.011+p.x*.021)*.45;let brush=0;for(const a of fauna){const dx=a.x-p.x,dy=a.y-p.y;if(dx*dx+dy*dy<Math.pow(12+a.r,2))brush+=Math.sign(dx||1)*.32}p.bendV+=(flow*.006+brush*.045-p.bend*.035);p.bendV*=.91;p.bend=clamp(p.bend+p.bendV,-.8,.8);if(p.type===0&&rand()<.0008)p.scale=Math.min(1.35,p.scale+.0003);if(p.type===1&&rand()<.001)p.phase+=.2}
-for(const a of fauna){const t=types[a.type],g=ground(clamp(a.x,0,w));a.age+=rate;a.phase+=.105*rate;a.deform=(a.deform||0)+(.055+Math.hypot(a.vx,a.vy)*.11)*rate;a.timer-=rate;a.reproCooldown=Math.max(0,a.reproCooldown-rate);a.combatCooldown=Math.max(0,a.combatCooldown-rate);a.energy-=.00012*rate*(a.state==='sleep'?-.8:1);let target=null,tx=0,ty=0,sepX=0,sepY=0;for(const other of fauna){if(other===a||other.state==='dead')continue;let dx=a.x-other.x,dy=a.y-other.y,d2=dx*dx+dy*dy,min=bodyRadius(a)+bodyRadius(other)+7;if(d2>1&&d2<min*min){const d=Math.sqrt(d2),penetration=(min-d)/min;sepX+=dx/d*penetration;sepY+=dy/d*penetration*.85}}
+for(const a of fauna){const t=types[a.type],g=ground(clamp(a.x,0,w));a.age+=rate;a.phase+=.105*rate;a.deform=(a.deform||0)+(.055+Math.hypot(a.vx,a.vy)*.11)*rate;a.timer-=rate;a.reproCooldown=Math.max(0,a.reproCooldown-rate);a.combatCooldown=Math.max(0,a.combatCooldown-rate);a.energy-=.00012*rate*(a.state==='sleep'?-.8:1);let target=null,tx=0,ty=0,sepX=0,sepY=0;for(const other of fauna){if(other===a||other.state==='dead')continue;let dx=a.x-other.x,dy=a.y-other.y,d2=dx*dx+dy*dy;if(d2<1e-8)continue;const d=Math.sqrt(d2),toward=Math.atan2(-dy,-dx),away=toward+Math.PI,min=collisionReach(a,toward)+collisionReach(other,away)+5;if(d<min){const penetration=(min-d)/min;sepX+=dx/d*penetration*1.8;sepY+=dy/d*penetration*1.8}}
 if(a.state==='sleep'){a.vx*=.8;a.vy*=.8;if(a.timer<=0)a.state='wander'}
 else if(a.state==='eat'){a.vx*=.5;a.vy*=.5;if(a.timer<=0){a.energy=Math.min(2,a.energy+.35);a.state='wander'}}
 else if(a.state==='mate'){
@@ -215,22 +230,13 @@ for(let k=-3;k<=3;k++){ctx.beginPath();ctx.moveTo(k*r*.22,-bodyH);ctx.quadraticC
 ctx.restore();
 if(a.state==='mate')glow(0,0,r*1.8,[255,190,125],.12);
 const bio=[75+Math.sin(a.lumHue)*35,205+Math.cos(a.lumHue)*35,215+Math.sin(a.lumHue*.7)*35],beat=.45+.55*Math.pow(Math.max(0,Math.sin(ph*.58+a.lumHue)),2),light=a.lum*beat;ctx.globalCompositeOperation='lighter';const nodes=a.type===3?8:a.type===5?5:a.type===4?9:4;for(let i=0;i<nodes;i++){const u=(i+.5)/nodes,x=(u-.5)*r*(a.type===4?5:1.5),y=Math.sin(ph+i*1.7)*r*.12;glow(x,y,r*(.12+light*.13),bio,.09+light*.2);ctx.fillStyle=rgba(bio,.3+light*.4);ctx.beginPath();ctx.arc(x,y,Math.max(.55,r*(.025+light*.02)),0,TAU);ctx.fill()}ctx.globalCompositeOperation='source-over';ctx.restore()}
-function render(){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#0a1726';ctx.fillRect(0,0,w,h);ctx.setTransform(dpr*camera.zoom,0,0,dpr*camera.zoom,-camera.x*dpr*camera.zoom,-camera.y*dpr*camera.zoom);drawTerrain();for(const f of food){glow(f.x,f.y,10,[216,255,126],.12);ctx.fillStyle='#dfff9a';ctx.beginPath();ctx.arc(f.x,f.y,2.2,0,TAU);ctx.fill()}for(const s of slime){const fade=Math.min(1,s.life/180),rr=s.r||5;ctx.save();ctx.translate(s.x,s.y);ctx.rotate(Math.sin(s.phase||0)*.08);const liquid=ctx.createRadialGradient(-rr*.22,-rr*.8,1,0,0,rr*1.5);liquid.addColorStop(0,'rgba(221,255,235,'+(.42*fade)+')');liquid.addColorStop(.22,'rgba(115,239,196,'+(.38*fade)+')');liquid.addColorStop(.72,'rgba(47,154,137,'+(.28*fade)+')');liquid.addColorStop(1,'rgba(28,89,91,0)');ctx.fillStyle=liquid;ctx.beginPath();ctx.moveTo(-rr*1.35,0);ctx.bezierCurveTo(-rr*1.2,-rr*.65,-rr*.35,-rr*.48,0,-rr*.36);ctx.bezierCurveTo(rr*.55,-rr*.72,rr*1.4,-rr*.36,rr*1.3,0);ctx.bezierCurveTo(rr*.9,rr*.4,rr*.25,rr*.34,0,rr*.2);ctx.bezierCurveTo(-rr*.55,rr*.45,-rr*1.25,rr*.35,-rr*1.35,0);ctx.fill();ctx.fillStyle='rgba(230,255,239,'+(.38*fade)+')';ctx.beginPath();ctx.ellipse(-rr*.35,-rr*.22,rr*.27,rr*.08,-.2,0,TAU);ctx.fill();if((s.phase||0)%5<.12){ctx.fillStyle='rgba(207,255,235,'+(.42*fade)+')';ctx.beginPath();ctx.arc(rr*.35,-rr*.12,Math.max(.7,rr*.07),0,TAU);ctx.fill()}ctx.restore()}for(const p of flora)drawPlant(p);for(const l of links){ctx.strokeStyle='rgba(121,255,208,.35)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(l.a.x,l.a.y-12);ctx.quadraticCurveTo((l.a.x+l.b.x)/2,(l.a.y+l.b.y)/2-12,l.b.x,l.b.y);ctx.stroke();glow((l.a.x+l.b.x)/2,(l.a.y+l.b.y)/2,12,[121,255,208],.08)}for(const s of spores){glow(s.x,s.y,8,[184,255,209],.18);ctx.fillStyle='rgba(202,255,222,.7)';ctx.fillRect(s.x,s.y,2,2)}for(const a of fauna)drawFauna(a);for(const e of eggs){const pulse=.7+.3*Math.sin(tick*.08+e.phase);glow(e.x,e.y,8,[255,194,135],.16);ctx.fillStyle='rgba(255,207,157,.72)';ctx.beginPath();ctx.ellipse(e.x,e.y,3.2*pulse,4.8/pulse,e.phase,0,TAU);ctx.fill();ctx.strokeStyle='rgba(255,231,190,.6)';ctx.stroke()}$('cycle').textContent='BENTHIC BIOME · '+fauna.length+' FAUNA / '+flora.length+' FLORA'}
+function render(){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#0a1726';ctx.fillRect(0,0,w,h);camera.apply(ctx,dpr,w,h);drawTerrain();for(const f of food){glow(f.x,f.y,10,[216,255,126],.12);ctx.fillStyle='#dfff9a';ctx.beginPath();ctx.arc(f.x,f.y,2.2,0,TAU);ctx.fill()}for(const s of slime){const fade=Math.min(1,s.life/180),rr=s.r||5;ctx.save();ctx.translate(s.x,s.y);ctx.rotate(Math.sin(s.phase||0)*.08);const liquid=ctx.createRadialGradient(-rr*.22,-rr*.8,1,0,0,rr*1.5);liquid.addColorStop(0,'rgba(221,255,235,'+(.42*fade)+')');liquid.addColorStop(.22,'rgba(115,239,196,'+(.38*fade)+')');liquid.addColorStop(.72,'rgba(47,154,137,'+(.28*fade)+')');liquid.addColorStop(1,'rgba(28,89,91,0)');ctx.fillStyle=liquid;ctx.beginPath();ctx.moveTo(-rr*1.35,0);ctx.bezierCurveTo(-rr*1.2,-rr*.65,-rr*.35,-rr*.48,0,-rr*.36);ctx.bezierCurveTo(rr*.55,-rr*.72,rr*1.4,-rr*.36,rr*1.3,0);ctx.bezierCurveTo(rr*.9,rr*.4,rr*.25,rr*.34,0,rr*.2);ctx.bezierCurveTo(-rr*.55,rr*.45,-rr*1.25,rr*.35,-rr*1.35,0);ctx.fill();ctx.fillStyle='rgba(230,255,239,'+(.38*fade)+')';ctx.beginPath();ctx.ellipse(-rr*.35,-rr*.22,rr*.27,rr*.08,-.2,0,TAU);ctx.fill();if((s.phase||0)%5<.12){ctx.fillStyle='rgba(207,255,235,'+(.42*fade)+')';ctx.beginPath();ctx.arc(rr*.35,-rr*.12,Math.max(.7,rr*.07),0,TAU);ctx.fill()}ctx.restore()}for(const p of flora)drawPlant(p);for(const l of links){ctx.strokeStyle='rgba(121,255,208,.35)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(l.a.x,l.a.y-12);ctx.quadraticCurveTo((l.a.x+l.b.x)/2,(l.a.y+l.b.y)/2-12,l.b.x,l.b.y);ctx.stroke();glow((l.a.x+l.b.x)/2,(l.a.y+l.b.y)/2,12,[121,255,208],.08)}for(const s of spores){glow(s.x,s.y,8,[184,255,209],.18);ctx.fillStyle='rgba(202,255,222,.7)';ctx.fillRect(s.x,s.y,2,2)}for(const a of fauna)drawFauna(a);for(const e of eggs){const pulse=.7+.3*Math.sin(tick*.08+e.phase);glow(e.x,e.y,8,[255,194,135],.16);ctx.fillStyle='rgba(255,207,157,.72)';ctx.beginPath();ctx.ellipse(e.x,e.y,3.2*pulse,4.8/pulse,e.phase,0,TAU);ctx.fill();ctx.strokeStyle='rgba(255,231,190,.6)';ctx.stroke()}$('cycle').textContent='BENTHIC BIOME · '+fauna.length+' FAUNA / '+flora.length+' FLORA'}
 function loop(t){requestAnimationFrame(loop);const dt=Math.min(2,(t-last)/16.67||1);last=t;if(running){acc+=dt;let n=0;while(acc>=1&&n<2){step();acc--;n++}}if(t-lastDraw>32){render();lastDraw=t}}
 $('pause').onclick=()=>{running=!running;$('pause').textContent=running?'PAUSE':'RESUME';$('state').textContent=running?'● LIVE':'Ⅱ SUSPENDED'};
 const drawer=$('controlDrawer'),drawerToggle=$('drawerToggle');drawerToggle.onclick=()=>{const collapsed=drawer.classList.toggle('is-collapsed');drawerToggle.setAttribute('aria-expanded',String(!collapsed))};drawer.addEventListener('keydown',e=>{if(e.key==='Escape'&&!drawer.classList.contains('is-collapsed')){drawer.classList.add('is-collapsed');drawerToggle.setAttribute('aria-expanded','false')}});
 $('reset').onclick=()=>{seedWorld();running=true;$('pause').textContent='PAUSE';$('state').textContent='● LIVE'};$('burst').onclick=()=>bloom();
 $('density').oninput=e=>$('densityValue').textContent=e.target.value;$('mutation').oninput=e=>$('mutationValue').textContent=e.target.value+'%';$('activity').oninput=e=>$('activityValue').textContent=(e.target.value/100).toFixed(2)+'×';
-const activePointers=new Map();let gesture=null;
-function clampCamera(){const mx=w*.35,my=h*.35;camera.x=clamp(camera.x,-mx,Math.max(-mx,w-w/camera.zoom+mx));camera.y=clamp(camera.y,-my,Math.max(-my,h-h/camera.zoom+my))}
-function zoomAt(next,sx,sy){const beforeX=camera.x+sx/camera.zoom,beforeY=camera.y+sy/camera.zoom;camera.zoom=clamp(next,camera.min,camera.max);camera.x=beforeX-sx/camera.zoom;camera.y=beforeY-sy/camera.zoom;clampCamera()}
-function pointerDistance(){const p=[...activePointers.values()];return p.length<2?0:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)}
-function pointerMid(){const p=[...activePointers.values()];return p.length<2?{x:p[0]?.x||0,y:p[0]?.y||0}:{x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2}}
-canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;if(e.clientX>w-290&&e.clientY>h-310)return;canvas.setPointerCapture(e.pointerId);activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY});const mid=pointerMid();gesture={count:activePointers.size,midX:mid.x,midY:mid.y,camX:camera.x,camY:camera.y,dist:pointerDistance(),zoom:camera.zoom,moved:false};});
-canvas.addEventListener('pointermove',e=>{if(!activePointers.has(e.pointerId))return;const p=activePointers.get(e.pointerId);p.x=e.clientX;p.y=e.clientY;const mid=pointerMid();if(activePointers.size>=2){const dist=pointerDistance();if(gesture&&gesture.dist>0){zoomAt(gesture.zoom*dist/gesture.dist,gesture.midX,gesture.midY);camera.x-=mid.x-gesture.midX;camera.y-=mid.y-gesture.midY;clampCamera();gesture.moved=true}}else if(gesture){const dx=p.x-p.startX,dy=p.y-p.startY;if(Math.hypot(dx,dy)>5)gesture.moved=true;if(gesture.moved){camera.x=gesture.camX-dx/camera.zoom;camera.y=gesture.camY-dy/camera.zoom;clampCamera()}}});
-function endPointer(e){if(!activePointers.has(e.pointerId))return;const p=activePointers.get(e.pointerId);activePointers.delete(e.pointerId);if(activePointers.size===0){if(gesture&&!gesture.moved&&Math.hypot(p.x-p.startX,p.y-p.startY)<7){const x=camera.x+p.x/camera.zoom,y=camera.y+p.y/camera.zoom;bloom(x,y)}gesture=null}else{const mid=pointerMid();gesture={count:activePointers.size,midX:mid.x,midY:mid.y,camX:camera.x,camY:camera.y,dist:pointerDistance(),zoom:camera.zoom,moved:true}}}
-canvas.addEventListener('pointerup',endPointer);canvas.addEventListener('pointercancel',endPointer);
-canvas.addEventListener('wheel',e=>{e.preventDefault();zoomAt(camera.zoom*Math.exp(-e.deltaY*.001),e.clientX,e.clientY)},{passive:false});
+// Camera & Interaction is installed by the Simulation Workbench camera module.
 seedWorld();requestAnimationFrame(loop);
 })();</script>
 </body></html>
