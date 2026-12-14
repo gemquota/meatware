@@ -43,70 +43,48 @@ button:active{transform:translateY(1px)}button:focus-visible,input:focus-visible
 <div class="legend"><span><i class="dot" style="color:#8effd6;background:#8effd6"></i> VEIL COLONIES</span><span><i class="dot" style="color:#ff82c7;background:#ff82c7"></i> CRAWLERS</span><span><i class="dot" style="color:#b79aff;background:#b79aff"></i> SIPHONERS</span><span><i class="dot" style="color:#d7ff83;background:#d7ff83"></i> BLOOM NODES</span></div>
 <div class="note">TAP THE WORLD TO INTRODUCE A NUTRIENT BLOOM · WATCH THE FOOD WEB ADAPT</div></section>
 <div id="hint">NO OBJECTIVE · NO SAFE DISTANCE · NO INTENDED FORM</div>
-<script>
-(()=>{'use strict';
-const canvas=document.getElementById('world'),ctx=canvas.getContext('2d',{alpha:false});
-const $=id=>document.getElementById(id);
-let w=0,h=0,dpr=1,organisms=[],nutrients=[],sporeCloud=[],tick=0,generation=0,running=true,last=0,acc=0,seed=91427,frame=0;
-const TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},pick=a=>a[Math.floor(rand()*a.length)];
-const species=[
-{name:'veil',color:[104,255,218],r:7,feed:1.1,speed:.34,life:2200},
-{name:'crawler',color:[255,111,185],r:5.2,feed:.85,speed:.76,life:1650},
-{name:'siphon',color:[174,145,255],r:8.4,feed:1.35,speed:.24,life:2600},
-{name:'bloom',color:[216,255,126],r:6.3,feed:.65,speed:.17,life:3000}
-];
-const rgba=(c,a)=>'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';
-function resize(){const oldW=w||innerWidth,oldH=h||innerHeight;dpr=Math.min(devicePixelRatio||1,1.7);w=innerWidth;h=innerHeight;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);if(organisms.length){const sx=w/oldW,sy=h/oldH;for(const o of organisms){o.x*=sx;o.y*=sy}}}
-addEventListener('resize',resize,{passive:true});resize();
-function makeOrg(x,y,type,parent=null){const s=species[type],genes=parent?parent.genes.map(v=>clamp(v+(rand()-.5)*Number($('mutation').value)/650,0.2,2.1)):[.6+rand()*.9,.6+rand()*.9,.6+rand()*.9];return{x,y,vx:(rand()-.5)*.6,vy:(rand()-.5)*.6,a:rand()*TAU,phase:rand()*TAU,energy:.55+rand()*.5,age:0,type,r:s.r*(.78+rand()*.5),genes,health:1,children:0,trail:[],hunger:0,dead:false}}
-function addNutrient(x,y,amount=1){for(let i=0;i<amount;i++)nutrients.push({x:x+(rand()-.5)*34,y:y+(rand()-.5)*34,v:.45+rand()*.9,phase:rand()*TAU,life:900+rand()*900})}
-function seedWorld(){seed=91427+Math.floor(rand()*1000000);organisms=[];nutrients=[];sporeCloud=[];tick=0;generation=0;const n=Number($('density').value);for(let i=0;i<n;i++){const type=Math.floor(rand()*4);organisms.push(makeOrg(rand()*w,rand()*h,type))}for(let i=0;i<Math.max(60,n*.8);i++)addNutrient(rand()*w,rand()*h,1);updateStats()}
-function burst(x=w*.5,y=h*.5){for(let i=0;i<35;i++){const a=rand()*TAU,r=rand()*95;addNutrient(x+Math.cos(a)*r,y+Math.sin(a)*r,1)}for(let i=0;i<18;i++){const a=rand()*TAU,r=rand()*60;sporeCloud.push({x:x+Math.cos(a)*r,y:y+Math.sin(a)*r,vx:Math.cos(a)*(.2+rand()),vy:Math.sin(a)*(.2+rand()),life:400+rand()*500,type:Math.floor(rand()*4),size:1+rand()*2})}}
-function nearestFood(o){let best=null,bd=Infinity;for(const f of nutrients){const dx=f.x-o.x,dy=f.y-o.y,d=dx*dx+dy*dy;if(d<bd){bd=d;best=f}}return best}
-function step(dt){tick++;const rate=Number($('activity').value)/100,mut=Number($('mutation').value)/100;
-for(const o of organisms){if(o.dead)continue;const s=species[o.type],food=nearestFood(o);o.age+=dt*rate;o.phase+=dt*.012*rate;o.energy-=dt*(.00011+.00008*o.genes[1])*rate;o.hunger++;
-let fx=Math.sin(o.y*.004+tick*.003)*.12+Math.cos(o.x*.003-tick*.002)*.09,fy=Math.cos(o.x*.004+tick*.002)*.12;
-if(food){const dx=food.x-o.x,dy=food.y-o.y,d=Math.hypot(dx,dy)+.01;fx+=dx/d*.23*s.feed;fy+=dy/d*.23*s.feed;if(d<o.r+9){o.energy=Math.min(2,o.energy+food.v*.018);food.life=0;food.v=0;o.hunger=0}}
-for(const other of organisms){if(other===o||other.dead)continue;const dx=o.x-other.x,dy=o.y-other.y,d2=dx*dx+dy*dy;if(d2<900&&d2>1){const d=Math.sqrt(d2);if(o.type===1&&other.type===0&&d<o.r+other.r+4){other.health-=.014*rate;o.energy+=.002*rate}else{fx+=dx/d*.018;fy+=dy/d*.018}}}
-const wob=Math.sin(o.phase)*.07;fx+=Math.cos(o.a)*wob;fy+=Math.sin(o.a)*wob;
-o.vx=(o.vx+fx*dt*.04)*Math.pow(.985,dt);o.vy=(o.vy+fy*dt*.04)*Math.pow(.985,dt);
-const max=s.speed*o.genes[0]*rate,vel=Math.hypot(o.vx,o.vy);if(vel>max){o.vx=o.vx/vel*max;o.vy=o.vy/vel*max}
-o.x=(o.x+o.vx*dt+ w)%w;o.y=(o.y+o.vy*dt+ h)%h;o.a=Math.atan2(o.vy,o.vx);
-if(o.energy>1.42&&o.age>170&&organisms.length<260&&rand()<.0014*dt*rate){o.energy*=.55;o.children++;generation++;const child=makeOrg(o.x+(rand()-.5)*18,o.y+(rand()-.5)*18,o.type,o);child.phase=rand()*TAU;organisms.push(child);for(let k=0;k<3;k++)sporeCloud.push({x:o.x,y:o.y,vx:(rand()-.5)*1.8,vy:(rand()-.5)*1.8,life:160+rand()*120,type:o.type,size:1.2+rand()*1.5})}
-if(o.age>s.life||o.energy<=0||o.health<=0)o.dead=true;
-}
-organisms=organisms.filter(o=>!o.dead);
-for(const f of nutrients){f.life-=dt;if(f.life<=0)f.v=0}nutrients=nutrients.filter(f=>f.life>0&&f.v>0);
-for(const p of sporeCloud){p.x=(p.x+p.vx*dt*.4+w)%w;p.y=(p.y+p.vy*dt*.4+h)%h;p.vx*=.998;p.vy*=.998;p.life-=dt;if(p.life<1&&organisms.length<260&&rand()<.22){organisms.push(makeOrg(p.x,p.y,p.type));p.life=0}}
-sporeCloud=sporeCloud.filter(p=>p.life>0);
-if(nutrients.length<Math.max(35,organisms.length*.42)&&rand()<.06*dt) addNutrient(rand()*w,rand()*h,1);
-if(tick%20===0)updateStats();
-}
-function drawBackground(){ctx.fillStyle='#070811';ctx.fillRect(0,0,w,h);const g=ctx.createRadialGradient(w*.52,h*.52,10,w*.52,h*.52,Math.max(w,h)*.75);g.addColorStop(0,'#17232a');g.addColorStop(.48,'#111222');g.addColorStop(1,'#070811');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
-ctx.save();ctx.globalCompositeOperation='screen';for(let i=0;i<7;i++){const x=w*(.12+i*.13)+Math.sin(tick*.001+i)*40,y=h*(.2+(i%3)*.25)+Math.cos(tick*.0012+i)*35;const rg=ctx.createRadialGradient(x,y,0,x,y,Math.min(w,h)*.38);rg.addColorStop(0,['#0d796044','#7547a033','#8b386622'][i%3]);rg.addColorStop(1,'transparent');ctx.fillStyle=rg;ctx.fillRect(0,0,w,h)}ctx.restore()}
-function drawNutrients(){ctx.save();ctx.globalCompositeOperation='screen';for(const f of nutrients){const pulse=.6+.4*Math.sin(tick*.035+f.phase),r=1.2+f.v*2.2;ctx.fillStyle='rgba(211,255,151,'+(.22*pulse)+')';ctx.beginPath();ctx.arc(f.x,f.y,r*3,0,TAU);ctx.fill();ctx.fillStyle='rgba(219,255,176,'+(.62*pulse)+')';ctx.beginPath();ctx.arc(f.x,f.y,r*.55,0,TAU);ctx.fill()}ctx.restore()}
-function drawSpores(){ctx.save();ctx.globalCompositeOperation='lighter';for(const p of sporeCloud){const c=species[p.type].color,a=Math.min(1,p.life/100)*.7;ctx.fillStyle=rgba(c,a);ctx.shadowColor=rgba(c,.9);ctx.shadowBlur=9;ctx.beginPath();ctx.arc(p.x,p.y,p.size*(.7+.3*Math.sin(tick*.04+p.life)),0,TAU);ctx.fill()}ctx.restore()}
-function drawOrganism(o){const s=species[o.type],c=s.color,pulse=1+Math.sin(o.phase)*.1,r=o.r*pulse,angle=o.a||0;ctx.save();ctx.translate(o.x,o.y);ctx.rotate(angle);ctx.globalCompositeOperation='lighter';ctx.shadowColor=rgba(c,.75);ctx.shadowBlur=14+Math.sin(o.phase)*5;
-if(o.type===0){ // veil: a translucent folded membrane with radial ribs
-ctx.fillStyle=rgba(c,.17);ctx.strokeStyle=rgba(c,.68);ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<=24;i++){const a=i/24*TAU,rr=r*(.65+.28*Math.sin(a*3+o.phase)+.1*Math.sin(a*7-o.phase));const x=Math.cos(a)*rr*1.55,y=Math.sin(a)*rr*.82;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.closePath();ctx.fill();ctx.stroke();for(let j=0;j<5;j++){const a=j/5*TAU+o.phase*.12;ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(Math.cos(a+1)*r,Math.sin(a+1)*r,Math.cos(a)*r*1.55,Math.sin(a)*r*.82);ctx.stroke()}}
-else if(o.type===1){ // crawler: linked soft segments and searching feelers
-for(let j=5;j>=0;j--){const x=-j*r*.48,y=Math.sin(o.phase-j*.8)*r*.23,rr=r*(.62+(5-j)*.075);ctx.fillStyle=rgba(c,.18+j*.025);ctx.strokeStyle=rgba(c,.65);ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(x,y,rr,rr*.72,0,0,TAU);ctx.fill();ctx.stroke()}for(let k of [-1,1]){ctx.beginPath();ctx.moveTo(r*1.1,0);ctx.quadraticCurveTo(r*1.7,k*r*.6,r*(2+Math.sin(o.phase)*.15),k*r*1.1);ctx.stroke()}}
-else if(o.type===2){ // siphoner: radial sac, mouth and long filaments
-ctx.fillStyle=rgba(c,.18);ctx.strokeStyle=rgba(c,.78);ctx.lineWidth=1.2;ctx.beginPath();ctx.ellipse(0,0,r*1.1,r*.85,0,0,TAU);ctx.fill();ctx.stroke();for(let j=0;j<7;j++){const a=j/7*TAU+o.phase*.08,len=r*(1.4+.4*Math.sin(o.phase+j));ctx.beginPath();ctx.moveTo(Math.cos(a)*r*.7,Math.sin(a)*r*.7);ctx.bezierCurveTo(Math.cos(a+.5)*len,Math.sin(a+.5)*len,Math.cos(a-.4)*len*1.5,Math.sin(a-.4)*len*1.5,Math.cos(a)*len*1.9,Math.sin(a)*len*1.9);ctx.stroke()}ctx.fillStyle=rgba(c,.9);ctx.beginPath();ctx.arc(r*.45,0,r*.18,0,TAU);ctx.fill()}
-else{ // bloom: asymmetric petal colony
-for(let j=0;j<9;j++){const a=j/9*TAU+o.phase*.05,rr=r*(.55+.2*Math.sin(o.phase+j));ctx.save();ctx.rotate(a);ctx.fillStyle=rgba(c,.12);ctx.strokeStyle=rgba(c,.68);ctx.beginPath();ctx.ellipse(rr*.7,0,r*.8,r*.32,.15,0,TAU);ctx.fill();ctx.stroke();ctx.restore()}ctx.fillStyle=rgba(c,.8);ctx.beginPath();ctx.arc(0,0,r*.35,0,TAU);ctx.fill()}
+<script>(()=>{'use strict';
+const canvas=document.getElementById('world'),ctx=canvas.getContext('2d',{alpha:false,desynchronized:true}),$=id=>document.getElementById(id);
+let w=0,h=0,dpr=1,organisms=[],nutrients=[],spores=[],tick=0,generation=0,running=true,last=0,acc=0,seed=9137,lastDraw=0;
+const TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},rgba=(c,a)=>'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';
+const species=[{name:'MANTLE',c:[102,246,204],r:23,speed:.32,life:3600,limbs:7},{name:'RASP',c:[255,111,174],r:17,speed:.72,life:2500,limbs:6},{name:'LANTERN',c:[174,143,255],r:29,speed:.23,life:4200,limbs:9},{name:'ROOT',c:[215,255,123],r:25,speed:.13,life:5200,limbs:8}];
+const resize=()=>{const ow=w||innerWidth,oh=h||innerHeight;w=innerWidth;h=innerHeight;dpr=Math.min(devicePixelRatio||1,1.15);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);for(const o of organisms){o.x*=w/ow;o.y*=h/oh}};addEventListener('resize',resize,{passive:true});resize();
+function makeOrg(x,y,type,parent){const s=species[type],genes=parent?parent.genes.map(v=>clamp(v+(rand()-.5)*Number($('mutation').value)/400,.35,1.9)):[.65+rand()*.8,.65+rand()*.8,.65+rand()*.8];const limbs=Array.from({length:s.limbs},(_,i)=>({phase:rand()*TAU,len:.7+rand()*.75,spread:(i/(s.limbs-1)-.5)*2}));return{x,y,vx:(rand()-.5)*.5,vy:(rand()-.5)*.5,a:rand()*TAU,phase:rand()*TAU,energy:.8+rand()*.45,age:0,type,r:s.r*(.82+rand()*.45),genes,limbs,health:1,dead:false}}
+function addFood(x,y,n=1){for(let i=0;i<n;i++)nutrients.push({x:x+(rand()-.5)*50,y:y+(rand()-.5)*50,v:.6+rand(),life:1400+rand()*900})}
+function seedWorld(){seed=9137;organisms=[];nutrients=[];spores=[];tick=0;generation=0;const n=Number($('density').value);for(let i=0;i<n;i++)organisms.push(makeOrg(rand()*w,rand()*h,Math.floor(rand()*4)));for(let i=0;i<n*1.1;i++)addFood(rand()*w,rand()*h);updateStats()}
+function bloom(x=w/2,y=h/2){for(let i=0;i<48;i++){const a=rand()*TAU,r=rand()*125;addFood(x+Math.cos(a)*r,y+Math.sin(a)*r)}for(let i=0;i<24;i++){const a=rand()*TAU;spores.push({x,y,vx:Math.cos(a)*(rand()+.3),vy:Math.sin(a)*(rand()+.3),life:600,type:Math.floor(rand()*4)})}}
+const key=(x,y)=>Math.floor(x/100)+':'+Math.floor(y/100);
+function gridOf(items){const g=new Map();for(const p of items){const k=key(p.x,p.y);let a=g.get(k);if(!a)g.set(k,a=[]);a.push(p)}return g}
+function around(g,x,y){const out=[],gx=Math.floor(x/100),gy=Math.floor(y/100);for(let yy=gy-1;yy<=gy+1;yy++)for(let xx=gx-1;xx<=gx+1;xx++){const a=g.get(xx+':'+yy);if(a)for(const p of a)out.push(p)}return out}
+function step(){tick++;const rate=Number($('activity').value)/100,og=gridOf(organisms),fg=gridOf(nutrients);
+for(const o of organisms){const s=species[o.type],nearFood=around(fg,o.x,o.y);let food=null,bd=1e12;for(const f of nearFood){const dx=f.x-o.x,dy=f.y-o.y,d=dx*dx+dy*dy;if(d<bd){bd=d;food=f}}
+o.age+=rate;o.phase+=.025*rate;o.energy-=.00016*rate*(.8+o.genes[1]*.3);let fx=Math.sin(o.y*.003+tick*.006)*.12,fy=Math.cos(o.x*.003-tick*.004)*.12;
+if(food){const dx=food.x-o.x,dy=food.y-o.y,d=Math.sqrt(bd)+.01;fx+=dx/d*.12*s.r/20;fy+=dy/d*.12*s.r/20;if(d<o.r+13){o.energy=Math.min(2,o.energy+food.v*.008);food.life=0;food.v=0}}
+for(const p of around(og,o.x,o.y)){if(p===o)continue;const dx=o.x-p.x,dy=o.y-p.y,d2=dx*dx+dy*dy;if(d2>1&&d2<3600){const d=Math.sqrt(d2);if(o.type===1&&p.type===0&&d<o.r+p.r){p.health-=.006;o.energy+=.001}else{fx+=dx/d*.025;fy+=dy/d*.025}}}
+fx+=Math.cos(o.a)*Math.sin(o.phase)*.035;fy+=Math.sin(o.a)*Math.sin(o.phase)*.035;o.vx=(o.vx+fx)*.986;o.vy=(o.vy+fy)*.986;const max=s.speed*o.genes[0]*rate,v=Math.hypot(o.vx,o.vy);if(v>max){o.vx=o.vx/v*max;o.vy=o.vy/v*max}o.x=(o.x+o.vx+w)%w;o.y=(o.y+o.vy+h)%h;if(v>.015)o.a=Math.atan2(o.vy,o.vx);
+if(o.energy>1.5&&o.age>220&&organisms.length<210&&rand()<.0012*rate){o.energy*=.52;organisms.push(makeOrg(o.x+rand()*25-12,o.y+rand()*25-12,o.type,o));generation++;for(let i=0;i<5;i++)spores.push({x:o.x,y:o.y,vx:(rand()-.5)*1.5,vy:(rand()-.5)*1.5,life:220,type:o.type})}
+if(o.age>s.life||o.energy<=0||o.health<=0)o.dead=true}
+organisms=organisms.filter(o=>!o.dead);for(const f of nutrients){f.life--;if(f.life<=0)f.v=0}nutrients=nutrients.filter(f=>f.v>0);for(const p of spores){p.x=(p.x+p.vx+w)%w;p.y=(p.y+p.vy+h)%h;p.life--;if(p.life<=0&&organisms.length<210&&rand()<.2)organisms.push(makeOrg(p.x,p.y,p.type))}spores=spores.filter(p=>p.life>0);if(nutrients.length<organisms.length*.75&&rand()<.08)addFood(rand()*w,rand()*h);if(tick%30===0)updateStats()}
+function background(){ctx.fillStyle='#080a12';ctx.fillRect(0,0,w,h);const g=ctx.createRadialGradient(w*.52,h*.5,0,w*.52,h*.5,Math.max(w,h)*.72);g.addColorStop(0,'#1a292b');g.addColorStop(.55,'#151326');g.addColorStop(1,'#080a12');ctx.fillStyle=g;ctx.fillRect(0,0,w,h)}
+function drawFood(){ctx.fillStyle='#dfff9a';for(const f of nutrients){ctx.globalAlpha=.25;ctx.beginPath();ctx.arc(f.x,f.y,2.8,0,TAU);ctx.fill();ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(f.x,f.y,1,0,TAU);ctx.fill()}ctx.globalAlpha=1}
+function drawCreature(o){const s=species[o.type],c=s.c,r=o.r,ph=o.phase;ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.a);ctx.lineCap='round';ctx.lineJoin='round';
+const body=(scale,alpha,fill)=>{ctx.beginPath();for(let i=0;i<=32;i++){const a=i/32*TAU,mod=1+.15*Math.sin(a*3+ph)+.08*Math.sin(a*7-ph*1.3),x=Math.cos(a)*r*scale*mod*1.5,y=Math.sin(a)*r*scale*mod*.78;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.closePath();ctx.fillStyle=rgba(c,fill);ctx.fill();ctx.strokeStyle=rgba(c,alpha);ctx.lineWidth=1.2;ctx.stroke()};
+body(1,.65,.10);body(.72,.82,.22);
+ctx.fillStyle='rgba(8,12,22,.72)';ctx.beginPath();ctx.ellipse(-r*.12,0,r*.72,r*.32,.06,0,TAU);ctx.fill();ctx.strokeStyle=rgba(c,.72);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-r*.72,0);ctx.bezierCurveTo(-r*.25,-r*.24,r*.2,r*.24,r*.72,0);ctx.stroke();
+for(let j=0;j<4;j++){const yy=(j-1.5)*r*.19;ctx.strokeStyle=rgba(c,.42);ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(-r*.35,yy);ctx.bezierCurveTo(-r*.05,yy-r*.35,r*.2,yy+r*.26,r*.58,yy*.45);ctx.stroke();ctx.fillStyle=rgba(c,.9);ctx.beginPath();ctx.arc(r*(.12+j*.09),yy*.5,2.1,0,TAU);ctx.fill()}
+for(let i=0;i<o.limbs.length;i++){const l=o.limbs[i],side=i%2?1:-1,along=(Math.floor(i/2)-1)*r*.42,sw=Math.sin(ph*1.5+l.phase)*.18;for(let branch=0;branch<2;branch++){const sx=along+branch*r*.2,sy=side*r*.35,ex=sx+Math.cos(l.spread+sw+side*.55)*r*l.len,ey=side*r*(.95+l.len*.48);ctx.strokeStyle=rgba(c,.48);ctx.lineWidth=2.6-branch*.7;ctx.beginPath();ctx.moveTo(sx,sy);ctx.quadraticCurveTo(sx+side*r*.25,sy+side*r*.25,ex,ey);ctx.stroke();ctx.fillStyle=rgba(c,.8);ctx.beginPath();ctx.arc(sx+side*r*.17,sy+side*r*.2,2.5,0,TAU);ctx.fill();ctx.strokeStyle=rgba(c,.5);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(ex,ey);ctx.quadraticCurveTo(ex+side*r*.16,ey+side*r*.18,ex+Math.cos(ph+l.phase)*r*.25,ey+side*r*.34);ctx.stroke()}}
+for(let i=0;i<7;i++){const x=r*(.5+i*.09),side=i%2?1:-1;ctx.strokeStyle=rgba(c,.65);ctx.lineWidth=.9;ctx.beginPath();ctx.moveTo(x,side*r*.12);ctx.quadraticCurveTo(x+r*.12,side*r*.48,x+r*(.24+Math.sin(ph+i)*.05),side*r*.65);ctx.stroke()}
+ctx.fillStyle='#f3ffd5';ctx.globalAlpha=.8;ctx.beginPath();ctx.ellipse(r*.78,0,r*.12,r*.2,0,0,TAU);ctx.fill();ctx.globalAlpha=1;
+ctx.strokeStyle=rgba(c,.22);ctx.lineWidth=.8;for(let j=0;j<5;j++){const x=-r*.55+j*r*.26;ctx.beginPath();ctx.moveTo(x,-r*.25);ctx.quadraticCurveTo(x-r*.08,0,x+r*.04,r*.25);ctx.stroke()}
+if(o.type===2){for(let j=0;j<5;j++){const a=j/5*TAU+ph*.08;ctx.strokeStyle=rgba(c,.52);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(Math.cos(a)*r*.7,Math.sin(a)*r*.5);ctx.bezierCurveTo(Math.cos(a+1)*r*1.5,Math.sin(a+1)*r*1.4,Math.cos(a-1)*r*1.6,Math.sin(a-1)*r*1.5,Math.cos(a)*r*2,Math.sin(a)*r*1.5);ctx.stroke()}}
+if(o.type===3){for(let j=0;j<6;j++){const a=j/6*TAU+ph*.04;ctx.strokeStyle=rgba(c,.65);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(Math.cos(a)*r,Math.sin(a)*r,Math.cos(a)*r*1.8,Math.sin(a)*r*1.5);ctx.stroke();ctx.fillStyle=rgba(c,.7);ctx.beginPath();ctx.arc(Math.cos(a)*r*1.8,Math.sin(a)*r*1.5,3,0,TAU);ctx.fill()}}
 ctx.restore()}
-function render(){drawBackground();drawNutrients();drawSpores();for(const o of organisms)drawOrganism(o);if(tick%3===0) $('cycle').textContent='BIOME / '+(organisms.length>120?'DENSE':'ADAPTIVE')+' · T+'+tick}
-function updateStats(){$('population').textContent=organisms.length;$('biomass').textContent=Math.round(organisms.reduce((a,o)=>a+o.r*o.r*o.energy,0));$('spores').textContent=sporeCloud.length;$('generation').textContent=generation}
-function loop(t){requestAnimationFrame(loop);const dt=Math.min(2,(t-last)/16.67||1);last=t;if(running){acc+=dt;let n=0;while(acc>=1&&n<3){step(1);acc--;n++}}render()}
+function render(){background();drawFood();for(const p of spores){ctx.fillStyle=rgba(species[p.type].c,Math.min(.7,p.life/80));ctx.beginPath();ctx.arc(p.x,p.y,2,0,TAU);ctx.fill()}for(const o of organisms)drawCreature(o);if(tick%3===0)$('cycle').textContent='BIOME / '+organisms.length+' ACTIVE · T+'+tick}
+function updateStats(){$('population').textContent=organisms.length;$('biomass').textContent=Math.round(organisms.reduce((a,o)=>a+o.r*o.r*o.energy,0));$('spores').textContent=spores.length;$('generation').textContent=generation}
+function loop(t){requestAnimationFrame(loop);const dt=Math.min(2,(t-last)/16.67||1);last=t;if(running){acc+=dt;let n=0;while(acc>=1&&n<2){step();acc--;n++}}if(t-lastDraw>32){render();lastDraw=t}}
 $('pause').onclick=()=>{running=!running;$('pause').textContent=running?'PAUSE':'RESUME';$('state').textContent=running?'● LIVE':'Ⅱ SUSPENDED'};
-$('reset').onclick=()=>{seedWorld();$('state').textContent='● LIVE';running=true;$('pause').textContent='PAUSE'};
-$('burst').onclick=()=>burst();
-$('density').oninput=e=>$('densityValue').textContent=e.target.value;
-$('mutation').oninput=e=>$('mutationValue').textContent=e.target.value+'%';
-$('activity').oninput=e=>$('activityValue').textContent=(e.target.value/100).toFixed(2)+'×';
-canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&e.clientY>h-310&&e.clientX>w-290)return;burst(e.clientX,e.clientY)});
-seedWorld();requestAnimationFrame(loop);
-})();
-</script>
+$('reset').onclick=()=>{seedWorld();running=true;$('pause').textContent='PAUSE';$('state').textContent='● LIVE'};$('burst').onclick=()=>bloom();
+$('density').oninput=e=>$('densityValue').textContent=e.target.value;$('mutation').oninput=e=>$('mutationValue').textContent=e.target.value+'%';$('activity').oninput=e=>$('activityValue').textContent=(e.target.value/100).toFixed(2)+'×';
+canvas.addEventListener('pointerdown',e=>{if(e.clientX>w-290&&e.clientY>h-310)return;bloom(e.clientX,e.clientY)});seedWorld();requestAnimationFrame(loop);
+})();</script>
 </body></html>
