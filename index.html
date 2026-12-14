@@ -78,11 +78,10 @@ function segmentClosest(a,b){
  return{dx,dy,d:Math.hypot(dx,dy),ra:a.r,rb:b.r};
 }
 function resolveFaunaCollisions(){
- const geometry=fauna.map(a=>buildCollisionSegments(a));
- // Broadphase first, then capsule-vs-capsule narrowphase for every plausible contact.
- for(let pass=0;pass<2;pass++)for(let i=0;i<fauna.length;i++)for(let j=i+1;j<fauna.length;j++){
+ // Rebuild after each correction pass so narrowphase tests use current positions.
+ for(let pass=0;pass<2;pass++){const geometry=fauna.map(a=>buildCollisionSegments(a));for(let i=0;i<fauna.length;i++)for(let j=i+1;j<fauna.length;j++){
   const a=fauna[i],b=fauna[j];if(a.state==='dead'||b.state==='dead')continue;
-  const dx=b.x-a.x,dy=b.y-a.y,reachA=bodyRadius(a)+a.r*a.armReach,reachB=bodyRadius(b)+b.r*b.armReach;
+  const dx=b.x-a.x,dy=b.y-a.y,extent=a.type===4?a.tailLength*.55:a.armReach,extentB=b.type===4?b.tailLength*.55:b.armReach,reachA=bodyRadius(a)+a.r*extent,reachB=bodyRadius(b)+b.r*extentB;
   if(dx*dx+dy*dy>(reachA+reachB+8)**2)continue;
   let best=null;
   for(const sa of geometry[i])for(const sb of geometry[j]){
@@ -98,7 +97,7 @@ function resolveFaunaCollisions(){
   b.x-=nx*correction*invB/sum;b.y-=ny*correction*invB/sum;
   const closing=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;
   if(closing<0){const impulse=-closing*.48;a.vx+=nx*impulse*invA/sum;a.vy+=ny*impulse*invA/sum;b.vx-=nx*impulse*invB/sum;b.vy-=ny*impulse*invB/sum}
- }
+ }}
  for(const a of fauna){a.x=clamp(a.x,8,w-8);a.y=clamp(a.y,18,ground(clamp(a.x,0,w))-a.r*.5)}
 }
 const TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},mix=(a,b,t)=>a+(b-a)*t,rgba=(c,a)=>'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';
@@ -174,7 +173,7 @@ else if(p.type===1||p.type===3){const open=.45+.5*(.5+.5*Math.sin(ph*.65));ctx.b
 else if(p.type===2){ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(-s*8,-s*12, s*8,-s*18,0,-s*31);ctx.stroke();for(let i=0;i<4;i++){const yy=-s*(8+i*6),wave=Math.sin(ph*1.2+i*1.5)*s*5,side=i%2?1:-1;ctx.beginPath();ctx.moveTo(0,yy);ctx.bezierCurveTo(side*s*8+wave,yy-s*3,side*s*12+wave*1.4,yy-s*8,side*s*18+wave,yy-s*10);ctx.stroke();glow(side*s*18+wave,yy-s*10,s*7,c,.14)}}else if(p.type===5){for(let i=0;i<5;i++){const a=i/5*TAU+ph*.05,xx=Math.cos(a)*s*4,yy=Math.sin(a)*s*3;ctx.fillStyle=rgba(c,.32);ctx.strokeStyle=rgba(c,.75);ctx.beginPath();ctx.ellipse(xx,yy,s*4,s*2.5,a,0,TAU);ctx.fill();ctx.stroke();for(let j=0;j<3;j++){ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx+Math.cos(a+j*.15)*s*(9+j*3),yy-s*(9+j*3));ctx.stroke()}}}ctx.restore()}
 function drawFauna(a){
 const t=types[a.type],base=t.c,r=a.r,ph=a.phase,hue=a.hue||0,c=base.map((v,i)=>clamp(v*(a.shade||1)+(i===0?hue*.75:i===2?-hue*.45:0),0,255)),alpha=a.state==='sleep'?.62:.94;
-ctx.save();ctx.translate(a.x,a.y+Math.sin(a.deform||ph)*r*.05);ctx.rotate(a.a+Math.sin((a.deform||ph)*.7)*.025);ctx.globalAlpha=alpha;
+ctx.save();ctx.translate(a.x,a.y+Math.sin(a.deform||ph)*r*.05);ctx.rotate(a.a+Math.sin((a.deform||ph)*.7)*.025);ctx.scale(a.length,a.width);ctx.globalAlpha=alpha;
 const shell=ctx.createLinearGradient(-r,-r,r,r);shell.addColorStop(0,rgba(c,.16));shell.addColorStop(.35,rgba(c,.82));shell.addColorStop(.72,rgba(c,.42));shell.addColorStop(1,rgba(c,.9));glow(0,0,r*2.6,c,.06);
 const stroke=(width=1)=>{ctx.strokeStyle=rgba(c,.9);ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round'};
 if(a.type===0){for(let i=0;i<a.legs;i++){const x=-r*.8+i*r*1.6/Math.max(1,a.legs-1),side=i%2?1:-1,q=ph*2.1*a.stride+i*Math.PI*.8,lift=Math.max(0,Math.sin(q))*r*.22,kx=x+Math.cos(q)*r*.32,ky=side*r*.42-lift,fx=kx+Math.cos(q+.8)*r*.3,fy=ky+side*r*.26;stroke(Math.max(.8,r*.1));ctx.beginPath();ctx.moveTo(x,side*r*.12);ctx.quadraticCurveTo(x,ky*.6,kx,ky);ctx.lineTo(fx,fy);ctx.stroke()}for(let i=0;i<a.segments;i++){const x=-r*a.length*.9+i*r*a.length*1.8/Math.max(1,a.segments-1),rr=r*(.2+.035*Math.sin(ph-i));ctx.fillStyle=shell;stroke(.8);ctx.beginPath();ctx.ellipse(x,Math.sin(ph*1.8*a.stride-i)*r*.08,rr*1.3,rr*.82,0,0,TAU);ctx.fill();ctx.stroke()}}
@@ -182,7 +181,7 @@ else if(a.type===1||a.type===7){ctx.fillStyle=shell;stroke(1);ctx.beginPath();ct
 else if(a.type===2){ctx.fillStyle=shell;stroke(1.2);ctx.beginPath();ctx.moveTo(-r*1.25,0);ctx.bezierCurveTo(-r*.8,-r*.85,r*.35,-r*.85,r*.8,-r*.25);ctx.quadraticCurveTo(r*1.15,0,r*.8,r*.25);ctx.bezierCurveTo(r*.2,r*.85,-r*.8,r*.8,-r*1.25,0);ctx.fill();ctx.stroke();for(let i=0;i<4;i++)for(let side of [-1,1]){const x=-r*.55+i*r*.32,q=ph*1.8+i*1.2;stroke(Math.max(1,r*.1));ctx.beginPath();ctx.moveTo(x,side*r*.2);ctx.bezierCurveTo(x-r*.25,side*r*.55,x-r*.35,side*r*.8,x-r*.58,side*r*(1.05+Math.sin(q)*.12));ctx.stroke()}ctx.beginPath();ctx.moveTo(-r,0);ctx.quadraticCurveTo(-r*1.9,Math.sin(ph)*r*.6,-r*2.1,r*.2);ctx.stroke()}
 else if(a.type===3){ctx.fillStyle=shell;stroke(1.2);ctx.beginPath();ctx.moveTo(-r*.45,r*.05);ctx.bezierCurveTo(-r*.9,-r*.9,r*.25,-r*1.25,r*.7,-r*.35);ctx.quadraticCurveTo(r*1.05,r*.15,r*.35,r*.45);ctx.closePath();ctx.fill();ctx.stroke();for(let i=0;i<a.arms;i++){const angle=i/a.arms*TAU,q=ph*1.7+i*2.3,len=r*a.armReach*(.72+(i%3)*.12),sx=Math.cos(angle)*r*.25,sy=Math.sin(angle)*r*.25,reach=Math.sin(q)*r*.34;stroke(Math.max(.9,r*.085));ctx.beginPath();ctx.moveTo(sx,sy);for(let j=1;j<=7;j++){const u=j/7,travel=ph*1.15-u*2.1+i*.9,px=sx+Math.cos(angle)*len*u+Math.cos(angle+Math.PI/2)*Math.sin(travel)*r*.3*u,py=sy+Math.sin(angle)*len*u+Math.sin(angle+Math.PI/2)*Math.sin(travel)*r*.3*u;ctx.lineTo(px,py)}ctx.stroke();for(let j=1;j<7;j++){const u=j/7,travel=ph*1.15-u*2.1+i*.9,px=sx+Math.cos(angle)*len*u+Math.cos(angle+Math.PI/2)*Math.sin(travel)*r*.3*u,py=sy+Math.sin(angle)*len*u+Math.sin(angle+Math.PI/2)*Math.sin(travel)*r*.3*u;ctx.fillStyle=rgba(c,.7);ctx.beginPath();ctx.arc(px,py,Math.max(.65,r*.045),0,TAU);ctx.fill()}}}
 else if(a.type===4){for(let i=0;i<15;i++){const u=i/14,x=-r*3.8+u*r*5.8,y=Math.sin(ph*2.1-u*3.4)*r*(.18+u*.2),rr=r*(.48*(1-u)+.12);ctx.fillStyle=shell;stroke(.55);ctx.beginPath();ctx.ellipse(x,y,rr*1.4,rr*.8,Math.sin(ph-u*2)*.16,0,TAU);ctx.fill();ctx.stroke()}ctx.fillStyle='#f8f3d9';ctx.beginPath();ctx.arc(r*1.35,-r*.12,r*.12,0,TAU);ctx.fill()}
-else if(a.type===5){ctx.fillStyle=shell;stroke(1);ctx.beginPath();ctx.ellipse(0,0,r*.72,r*.62,0,0,TAU);ctx.fill();ctx.stroke();for(let i=0;i<a.arms;i++){const angle=i*TAU/a.arms+ph*.12,len=r*(2.8+(i%2)*.8),wave=Math.sin(ph*1.8+i*1.7);ctx.save();ctx.rotate(angle);stroke(Math.max(.8,r*.09));ctx.beginPath();ctx.moveTo(r*.4,0);ctx.bezierCurveTo(len*.35,wave*r*.8,len*.72,-wave*r*.9,len,Math.sin(ph*1.5+i)*r*.55);ctx.stroke();ctx.fillStyle=shell;ctx.beginPath();ctx.ellipse(len,Math.sin(ph*1.5+i)*r*.55,r*.28,r*.22,0,0,TAU);ctx.fill();ctx.stroke();glow(len,Math.sin(ph+i)*r*.3,r*.55,c,.14);ctx.restore()}}
+else if(a.type===5){ctx.fillStyle=shell;stroke(1);ctx.beginPath();ctx.ellipse(0,0,r*.72,r*.62,0,0,TAU);ctx.fill();ctx.stroke();for(let i=0;i<a.arms;i++){const angle=i*TAU/a.arms+ph*.12,len=r*a.armReach*(.82+(i%2)*.18),wave=Math.sin(ph*1.8+i*1.7);ctx.save();ctx.rotate(angle);stroke(Math.max(.8,r*.09));ctx.beginPath();ctx.moveTo(r*.4,0);ctx.bezierCurveTo(len*.35,wave*r*.8,len*.72,-wave*r*.9,len,Math.sin(ph*1.5+i)*r*.55);ctx.stroke();ctx.fillStyle=shell;ctx.beginPath();ctx.ellipse(len,Math.sin(ph*1.5+i)*r*.55,r*.28,r*.22,0,0,TAU);ctx.fill();ctx.stroke();glow(len,Math.sin(ph+i)*r*.3,r*.55,c,.14);ctx.restore()}}
 else{ctx.fillStyle=rgba(c,.28);stroke(.7);ctx.beginPath();ctx.ellipse(0,0,r*1.2,r*.8,0,0,TAU);ctx.fill();ctx.stroke();for(let i=0;i<10;i++){const q=ph*1.6+i*TAU/10,len=r*(1.2+.5*Math.sin(ph+i));stroke(.55);ctx.beginPath();ctx.moveTo(Math.cos(q)*r*.7,Math.sin(q)*r*.5);ctx.quadraticCurveTo(Math.cos(q)*len,Math.sin(q)*len,Math.cos(q)*len*1.5,Math.sin(q)*len*1.5);ctx.stroke()}}
 // Layered cuticle: species-independent pigment marbling, overlapping scales and directional ridges.
 ctx.save();const bodyW=a.type===4?r*2.8:a.type===3?r*.8:r*1.12,bodyH=a.type===4?r*.55:r*.68;ctx.beginPath();ctx.ellipse(0,0,bodyW,bodyH,0,0,TAU);ctx.clip();ctx.globalAlpha=.48;
