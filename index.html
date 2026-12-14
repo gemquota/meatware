@@ -57,8 +57,8 @@ function collisionReach(a,angle){
 }
 function localPoint(a,x,y){x*=a.length;y*=a.width;const c=Math.cos(a.a),s=Math.sin(a.a);return{x:a.x+x*c-y*s,y:a.y+x*s+y*c}}
 function buildCollisionSegments(a){
- const r=a.r,segments=[],add=(x1,y1,x2,y2,rad)=>{const p=localPoint(a,x1,y1),q=localPoint(a,x2,y2);segments.push({ax:p.x,ay:p.y,bx:q.x,by:q.y,r:rad*a.width})};
- const chain=(x1,y1,x2,y2,rad,steps=4)=>{let px=x1,py=y1;for(let k=1;k<=steps;k++){const u=k/steps,nx=mix(x1,x2,u),ny=mix(y1,y2,u);add(px,py,nx,ny,rad);px=nx;py=ny}};
+ const r=a.r,segments=[],add=(x1,y1,x2,y2,rad)=>{const p=localPoint(a,x1,y1),q=localPoint(a,x2,y2);segments.push({ax:p.x,ay:p.y,bx:q.x,by:q.y,r:rad})};
+ const chain=(x1,y1,x2,y2,rad,steps=4)=>{let px=x1,py=y1;for(let k=1;k<=steps;k++){const u=k/steps,nx=mix(x1,x2,u),ny=mix(y1,y2,u);add(px,py,nx,ny,rad*a.width);px=nx;py=ny}};
  // Every organism has a body capsule, plus its actual locomotor/feeding appendages.
  const bodyLen=([1.35,2.4,2.05,1.35,7.8,1.2,.95,2.4][a.type])*r;
  add(-bodyLen*.42,0,bodyLen*.42,0,r*a.width*.55);
