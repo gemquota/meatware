@@ -47,6 +47,12 @@ try{
   c.fit();const before=c.zoom;document.querySelector("#meatware-camera-controls button[aria-label=\"Zoom in\"]").click();const buttonZoom=c.zoom>before;c.zoomAt(2,480,360);const beforePan=c.x;return{roundTrip,rotatedRoundTrip,controls:document.querySelectorAll("#meatware-camera-controls button").length,buttonZoom,beforePan};
  });
  if(cameraCheck.roundTrip>.001||cameraCheck.rotatedRoundTrip>.001||cameraCheck.controls!==6||!cameraCheck.buttonZoom)throw new Error("Workbench camera transform/control contract failed: "+JSON.stringify(cameraCheck));
+ await abyss.mouse.move(480,360);await abyss.mouse.down();await abyss.mouse.move(540,400,{steps:5});await abyss.mouse.up();
+ const dragPan=await abyss.evaluate(()=>({x:window.MeatwareCamera.state.x,y:window.MeatwareCamera.state.y,zoom:window.MeatwareCamera.state.zoom}));
+ if(!(dragPan.x<0&&dragPan.y<0))throw new Error("Camera drag-pan gesture failed: "+JSON.stringify(dragPan));
+ const beforeWheel=dragPan.zoom;await abyss.mouse.wheel(0,-120);const afterWheel=await abyss.evaluate(()=>window.MeatwareCamera.state.zoom);
+ if(!(afterWheel>beforeWheel))throw new Error("Camera wheel zoom failed: "+beforeWheel+" -> "+afterWheel);
+ await abyss.evaluate(()=>window.MeatwareCamera.state.fit());
  await abyss.evaluate(()=>{document.getElementById("density").value="64";window.MeatwareDiagnostics.reset()});
  const overlap=await abyss.evaluate(()=>{const initial=window.MeatwareDiagnostics.collisionAudit();for(let i=0;i<12;i++)window.MeatwareDiagnostics.step();return{initial,after:window.MeatwareDiagnostics.collisionAudit()};});
  if(overlap.initial.population<75||overlap.initial.contacts!==0||overlap.after.contacts!==0||overlap.initial.maxPenetration>.12||overlap.after.maxPenetration>.12)throw new Error("Articulated fauna separation regression: "+JSON.stringify(overlap));
