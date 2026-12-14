@@ -44,12 +44,12 @@ try{
   const c=window.MeatwareCamera.state,p=c.worldToScreen(311,247),q=c.screenToWorld(p.x,p.y),roundTrip=Math.hypot(q.x-311,q.y-247);
   c.zoomAt(2,480,360);c.rotateAt(.25,480,360);
   const p2=c.worldToScreen(311,247),q2=c.screenToWorld(p2.x,p2.y),rotatedRoundTrip=Math.hypot(q2.x-311,q2.y-247);
-  c.fit();return{roundTrip,rotatedRoundTrip,controls:document.querySelectorAll("#meatware-camera-controls button").length};
+  c.fit();const before=c.zoom;document.querySelector("#meatware-camera-controls button[aria-label=\"Zoom in\"]").click();const buttonZoom=c.zoom>before;c.zoomAt(2,480,360);const beforePan=c.x;return{roundTrip,rotatedRoundTrip,controls:document.querySelectorAll("#meatware-camera-controls button").length,buttonZoom,beforePan};
  });
- if(cameraCheck.roundTrip>.001||cameraCheck.rotatedRoundTrip>.001||cameraCheck.controls!==6)throw new Error("Workbench camera transform/control contract failed: "+JSON.stringify(cameraCheck));
- await abyss.evaluate(()=>{document.getElementById("density").value="32";window.MeatwareDiagnostics.reset()});
+ if(cameraCheck.roundTrip>.001||cameraCheck.rotatedRoundTrip>.001||cameraCheck.controls!==6||!cameraCheck.buttonZoom)throw new Error("Workbench camera transform/control contract failed: "+JSON.stringify(cameraCheck));
+ await abyss.evaluate(()=>{document.getElementById("density").value="64";window.MeatwareDiagnostics.reset()});
  const overlap=await abyss.evaluate(()=>{const initial=window.MeatwareDiagnostics.collisionAudit();for(let i=0;i<12;i++)window.MeatwareDiagnostics.step();return{initial,after:window.MeatwareDiagnostics.collisionAudit()};});
- if(overlap.initial.population<20||overlap.initial.maxPenetration>2.2||overlap.after.maxPenetration>2.2)throw new Error("Articulated fauna separation regression: "+JSON.stringify(overlap));
+ if(overlap.initial.population<75||overlap.initial.contacts!==0||overlap.after.contacts!==0||overlap.initial.maxPenetration>.12||overlap.after.maxPenetration>.12)throw new Error("Articulated fauna separation regression: "+JSON.stringify(overlap));
  if(abyssErrors.length)throw new Error("Abyssal Garden browser errors: "+abyssErrors.join("; "));
  console.log("Abyssal Garden passed: Workbench camera transforms, rotation, controls and articulated overlap audit "+JSON.stringify(overlap));
 
