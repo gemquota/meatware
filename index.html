@@ -79,6 +79,7 @@ function segmentClosest(a,b){
  const dx=(a.ax+sc*ux)-(b.ax+tc*vx),dy=(a.ay+sc*uy)-(b.ay+tc*vy);
  return{dx,dy,d:Math.hypot(dx,dy),ra:a.r,rb:b.r};
 }
+function resolveTerrainCollision(a,segments){let lift=0;for(const p of segments){for(let k=0;k<=4;k++){const u=k/4,x=mix(p.ax,p.bx,u),y=mix(p.ay,p.by,u),penetration=y+p.r-(ground(clamp(x,0,w))-1);if(penetration>lift)lift=penetration}}if(lift>0){a.y-=Math.min(lift*.82,a.r*1.5);if(a.vy>0)a.vy*=-.18;if(a.type===0||a.type===4)a.vy=0}a.x=clamp(a.x,8,w-8);a.y=Math.max(18,a.y)}
 function resolveFaunaCollisions(){
  // Rebuild after each correction pass so narrowphase tests use current positions.
  for(let pass=0;pass<2;pass++){const geometry=fauna.map(a=>buildCollisionSegments(a));for(let i=0;i<fauna.length;i++)for(let j=i+1;j<fauna.length;j++){
@@ -100,7 +101,7 @@ function resolveFaunaCollisions(){
   const closing=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;
   if(closing<0){const impulse=-closing*.48;a.vx+=nx*impulse*invA/sum;a.vy+=ny*impulse*invA/sum;b.vx-=nx*impulse*invB/sum;b.vy-=ny*impulse*invB/sum}
  }}
- for(const a of fauna){a.x=clamp(a.x,8,w-8);a.y=clamp(a.y,18,ground(clamp(a.x,0,w))-a.r*.5)}
+ for(const a of fauna)resolveTerrainCollision(a,buildCollisionSegments(a));
 }
 const TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},mix=(a,b,t)=>a+(b-a)*t,rgba=(c,a)=>'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';
 const types=[
@@ -123,12 +124,13 @@ function creature(x,type,parent){
  const mutation=Number($('mutation').value)/100,inherit=(key,base,spread)=>parent?clamp(parent[key]+(rand()-.5)*spread*mutation,base*.55,base*1.65):base*(1+(rand()-.5)*spread);
  const y=ground(x)-8-rand()*h*.2;
  return{x,y,vx:(rand()-.5)*.3,vy:0,a:rand()*TAU,turn:0,phase:rand()*TAU,stride:.45+rand()*1.15,lum:.2+rand()*.85,lumHue:rand()*TAU,deform:rand()*TAU,energy:.8+rand()*.4,age:0,type,
- r:types[type].r*(.30+Math.pow(rand(),.72)*1.05)*.78,length:inherit('length',1,.9),width:inherit('width',1,.85),armReach:inherit('armReach',type===3?2.6:type===5?3.1:1.5,1.1),wingSpan:inherit('wingSpan',1.65,.8),legSpread:inherit('legSpread',1,.9),waveAmp:inherit('waveAmp',.24,1.2),tailLength:inherit('tailLength',7.6,.8),
- legs:Math.max(4,Math.round(inherit('legs',6,1.2))),arms:Math.max(3,Math.round(inherit('arms',type===3?8:4,1.1))),segments:Math.max(18,Math.round(inherit('segments',30,1.2))),
+ r:types[type].r*(.30+Math.pow(rand(),.72)*1.05)*.52,length:inherit('length',1,.9),width:inherit('width',1,.85),armReach:inherit('armReach',type===3?2.6:type===5?3.1:1.5,1.1),wingSpan:inherit('wingSpan',1.65,.8),legSpread:inherit('legSpread',1,.9),waveAmp:inherit('waveAmp',.24,1.2),tailLength:inherit('tailLength',7.6,.8),
+ legs:Math.max(4,Math.round(inherit('legs',6,1.2))),arms:Math.max(3,Math.round(inherit('arms',type===3?8:4,1.1))),segments:Math.max(24,Math.round(inherit('segments',42,1.2))),
  hue:(rand()-.5)*110,shade:.58+rand()*.85,pattern:Math.floor(rand()*5),patternScale:.55+rand()*1.25,patternOffset:rand()*TAU,armOffset:rand()*TAU,
- genes:parent?parent.genes.map(v=>clamp(v+(rand()-.5)*Number($('mutation').value)/500,.5,1.6)):[.7+rand()*1.0,.7+rand()*1.0],state:'wander',timer:rand()*200,partner:null,health:1,tail:rand()*TAU,limb:rand()*TAU}
+ genes:parent?parent.genes.map(v=>clamp(v+(rand()-.5)*Number($('mutation').value)/500,.5,1.6)):[.7+rand()*1.0,.7+rand()*1.0],state:'wander',timer:rand()*200,behavior:['cruise','forage','patrol','dart','hover'][Math.floor(rand()*5)],behaviorTimer:60+rand()*220,thrust:.45+rand()*.8,burst:0,partner:null,health:1,tail:rand()*TAU,limb:rand()*TAU}
 }
-function seedWorld(){seed=91731;tick=0;fauna=[];flora=[];food=[];spores=[];slime=[];links=[];makeTerrain();const n=Number($('density').value);for(let i=0;i<Math.max(22,Math.floor(n*.55));i++){let x=rand()*w;for(let k=0;k<12;k++){if(flora.every(p=>Math.abs(p.x-x)>Math.max(18,p.scale*17)))break;x=rand()*w}flora.push(plant(x,Math.floor(rand()*6)))}const count=Math.floor(n*1.32);for(let i=0;i<count;i++){const type=Math.floor(rand()*types.length);let a=creature(rand()*w,type);for(let k=0;k<24;k++){const x=12+rand()*(w-24),y=28+rand()*Math.max(40,ground(x)-65);if(fauna.every(b=>Math.hypot(x-b.x,y-b.y)>bodyRadius(a)+bodyRadius(b)+5)){a.x=x;a.y=y;break}}fauna.push(a)}for(let i=0;i<90;i++)food.push({x:rand()*w,y:ground(rand()*w)-3,life:800+rand()*1000});stats()}
+function spawnClear(candidate,others){const parts=buildCollisionSegments(candidate),reach=Math.max(...parts.map(p=>Math.max(Math.hypot(p.ax-candidate.x,p.ay-candidate.y),Math.hypot(p.bx-candidate.x,p.by-candidate.y))+p.r));for(const other of others){const op=other._spawnParts||buildCollisionSegments(other);const or=other._spawnReach??Math.max(...op.map(p=>Math.max(Math.hypot(p.ax-other.x,p.ay-other.y),Math.hypot(p.bx-other.x,p.by-other.y))+p.r));if(Math.hypot(candidate.x-other.x,candidate.y-other.y)>reach+or+3)continue;for(const a of parts)for(const b of op)if(segmentClosest(a,b).d<a.r+b.r+2)return false}for(const p of parts){for(let k=0;k<=4;k++){const u=k/4,x=mix(p.ax,p.bx,u),y=mix(p.ay,p.by,u);if(y+p.r>ground(clamp(x,0,w))-1)return false}}candidate._spawnParts=parts;candidate._spawnReach=reach;return true}
+function seedWorld(){seed=91731;tick=0;fauna=[];flora=[];food=[];spores=[];slime=[];links=[];makeTerrain();const n=Number($('density').value);for(let i=0;i<Math.max(22,Math.floor(n*.55));i++){let x=rand()*w;for(let k=0;k<12;k++){if(flora.every(p=>Math.abs(p.x-x)>Math.max(18,p.scale*17)))break;x=rand()*w}flora.push(plant(x,Math.floor(rand()*6)))}const count=Math.floor(n*1.32);for(let i=0;i<count;i++){const type=Math.floor(rand()*types.length);let a=creature(rand()*w,type),placed=false;for(let k=0;k<180;k++){const x=18+rand()*Math.max(1,w-36),floor=ground(x),y=30+rand()*Math.max(20,floor-65);a.x=x;a.y=y;if(spawnClear(a,fauna)){placed=true;break}}if(!placed){for(let row=0;row<Math.ceil(h/22)&&!placed;row++)for(let col=0;col<Math.ceil(w/22)&&!placed;col++){a.x=12+col*22;a.y=24+row*22;if(a.y<ground(a.x)-20&&spawnClear(a,fauna))placed=true}}if(placed){fauna.push(a);delete a._spawnParts;delete a._spawnReach}}for(let i=0;i<90;i++)food.push({x:rand()*w,y:ground(rand()*w)-3,life:800+rand()*1000});stats()}
 function bloom(x=w*.5,y=h*.5){for(let i=0;i<36;i++){const xx=clamp(x+(rand()-.5)*180,0,w);food.push({x:xx,y:ground(xx)-4,life:1200,v:1})}for(let i=0;i<18;i++)spores.push({x,y,vx:(rand()-.5)*1.2,vy:-rand(),life:500})}
 function nearest(a,list,max,filter=()=>true){let best=null,bd=max*max;for(const b of list){if(!filter(b))continue;const dx=b.x-a.x,dy=b.y-a.y,d=dx*dx+dy*dy;if(d<bd){bd=d;best=b}}return best}
 function step(){tick++;const rate=Number($('activity').value)/100;for(const p of flora){p.age+=rate;p.phase+=.018*rate;p.health=Math.min(1,p.health+.0002);const flow=Math.sin(tick*.018+p.x*.012)+Math.cos(tick*.011+p.x*.021)*.45;let brush=0;for(const a of fauna){const dx=a.x-p.x,dy=a.y-p.y;if(dx*dx+dy*dy<Math.pow(12+a.r,2))brush+=Math.sign(dx||1)*.32}p.bendV+=(flow*.006+brush*.045-p.bend*.035);p.bendV*=.91;p.bend=clamp(p.bend+p.bendV,-.8,.8);if(p.type===0&&rand()<.0008)p.scale=Math.min(1.35,p.scale+.0003);if(p.type===1&&rand()<.001)p.phase+=.2}
@@ -140,17 +142,18 @@ else{
  if(a.type===0||a.type===4){target=nearest(a,food,95);if(target){tx=target.x-a.x;ty=target.y-a.y;if(Math.hypot(tx,ty)<a.r+7){target.life=0;a.state='eat';a.timer=95}}else if(rand()<.001)a.state='sleep'}
  if(a.type===1||a.type===6||a.type===7){target=nearest(a,flora,140,p=>p.type===1||p.type===2||p.type===3||p.type===4||p.type===5);if(target){tx=target.x-a.x;ty=target.y-a.y;if(Math.hypot(tx,ty)<a.r+target.scale*18){target.health=Math.max(0,target.health-.0006);a.energy+=.00015}}if(rand()<.0004)a.state='sleep'}
  if(a.type===2||a.type===3){target=nearest(a,fauna,160,p=>p!==a&&(p.type===0||p.type===6));if(target){tx=target.x-a.x;ty=target.y-a.y;if(Math.hypot(tx,ty)<a.r+target.r){target.health-=.008;a.energy+=.001;if(target.health<=0){target.state='dead';food.push({x:target.x,y:ground(target.x)-4,life:1300,v:1.8})}}}else if(rand()<.0006)a.state='sleep'}
- if(a.state==='wander'){const desired=Math.atan2((ty||Math.sin(a.phase*.3))+sepY*42,(tx||Math.cos(a.phase*.25))+sepX*42),diff=Math.atan2(Math.sin(desired-a.a),Math.cos(desired-a.a));a.turn=clamp(a.turn+diff*.012,-.025,.025);a.a+=a.turn;a.turn*=.91
- // A distinct head leads the trajectory; heading follows the actual velocity without allowing reverse drift.
- if(a.type!==6&&a.type!==7&&Math.hypot(a.vx,a.vy)>.12){const travel=Math.atan2(a.vy,a.vx),err=Math.atan2(Math.sin(travel-a.a),Math.cos(travel-a.a));a.a+=clamp(err,-.055,.055)*.32}
+ if(a.state==='wander'){a.behaviorTimer-=rate;if(a.behaviorTimer<=0){const modes=a.type===1||a.type===7?['cruise','glide','dart','forage','patrol']:a.type===4?['forage','patrol','burrow','dart']:['forage','patrol','dart','hover','cruise'];a.behavior=modes[Math.floor(rand()*modes.length)];a.behaviorTimer=70+rand()*260;a.thrust=.35+rand()*1.25;if(a.behavior==='dart')a.burst=18+rand()*26}const desired=Math.atan2((ty||Math.sin(a.phase*.3))+sepY*42,(tx||Math.cos(a.phase*.25))+sepX*42),diff=Math.atan2(Math.sin(desired-a.a),Math.cos(desired-a.a)),turnRate=(a.type===1||a.type===7)?.0045:.012;a.turn=clamp(a.turn+diff*turnRate,-.014,.014);a.a+=a.turn;a.turn*=.94;
+ // Forward swimmers retain a stable nose direction; course changes are gradual, not constant spinning.
+ if((a.type===1||a.type===7)&&Math.hypot(a.vx,a.vy)>.2){const travel=Math.atan2(a.vy,a.vx),err=Math.atan2(Math.sin(travel-a.a),Math.cos(travel-a.a));a.a+=clamp(err,-.018,.018)*.12}
 }
- if(a.type===0){a.vx=(a.vx+Math.cos(a.a)*.032*rate+sepX*.12)*.93;a.x+=a.vx;a.y=g-a.r*.5+Math.sin(a.phase*2.4)*2.5}
- else if(a.type===1||a.type===6||a.type===7){a.vx=(a.vx+Math.cos(a.a)*.018*rate+sepX*.095)*.975;a.vy=(a.vy+Math.sin(a.phase*.9)*.025+sepY*.09)*.985;a.x+=a.vx;a.y+=a.vy+Math.sin(a.phase*1.1)*.18}
- else if(a.type===4){a.vx=(a.vx+Math.cos(a.a)*.027*rate+sepX*.11)*.94;a.x+=a.vx;a.y=g-a.r*.18+Math.sin(a.phase*1.8)*2.5}
- else{a.vx=(a.vx+Math.cos(a.a)*.026*rate+sepX*.11)*.96;a.vy=(a.vy+Math.sin(a.phase*.7)*.018+sepY*.09)*.97;a.x+=a.vx;a.y+=a.vy}
- a.x=clamp(a.x,8,w-8);a.y=clamp(a.y,18,ground(a.x)-a.r*.5);
- if(a.state==='wander'&&a.energy>.95&&rand()<.0008){const mate=nearest(a,fauna,32,p=>p!==a&&p.type===a.type&&p.state==='wander'&&p.energy>.8);if(mate){a.state='mate';mate.state='mate';a.timer=mate.timer=130;a.partner=mate;mate.partner=a}}
- if(a.state==='wander'&&a.energy<.32&&rand()<.0008){a.state='sleep';a.timer=180+rand()*180}
+ const mode=a.behavior||'cruise',burst=a.burst>0?(a.burst--,1.9):mode==='dart'?1.35:mode==='glide'?.22:mode==='hover'?.12:mode==='burrow'?.48:(.55+.5*Math.sin(a.phase*.11+a.lumHue));
+ if(a.type===0){a.vx=(a.vx+Math.cos(a.a)*.032*rate*burst*a.thrust+sepX*.16)*.89;a.x+=a.vx;a.y=g-a.r*.5+Math.sin(a.phase*2.4)*2.5}
+ else if(a.type===1||a.type===6||a.type===7){const pulse=(.35+.65*Math.max(0,Math.sin(a.phase*(a.type===6?1.7:1.05)+a.lumHue*2)));a.vx=(a.vx+Math.cos(a.a)*(.009+.026*pulse)*rate*burst*a.thrust+sepX*.12)*.955;a.vy=(a.vy+Math.sin(a.phase*.9+a.lumHue)*.012+sepY*.12)*.965;a.x+=a.vx;a.y+=a.vy+(mode==='hover'?Math.sin(a.phase*.22)*.09:Math.sin(a.phase*1.1)*.12)}
+ else if(a.type===4){a.vx=(a.vx+Math.cos(a.a)*.027*rate*burst*a.thrust+sepX*.16)*.90;a.x+=a.vx;a.y=g-a.r*.18+Math.sin(a.phase*1.8)*2.5}
+ else{a.vx=(a.vx+Math.cos(a.a)*.026*rate*burst*a.thrust+sepX*.15)*.92;a.vy=(a.vy+Math.sin(a.phase*.7+a.lumHue)*.014+sepY*.12)*.94;a.x+=a.vx;a.y+=a.vy}
+ a.x=clamp(a.x,8,w-8);a.y=clamp(a.y,18,ground(a.x)-a.r*.25);
+ if(a.state==='wander'&&a.behavior==='forage'&&a.energy<.75&&rand()<.002){const patch=nearest(a,flora,90);if(patch){tx=patch.x-a.x;ty=patch.y-a.y}}if(a.state==='wander'&&a.energy>.95&&rand()<.0008){const mate=nearest(a,fauna,32,p=>p!==a&&p.type===a.type&&p.state==='wander'&&p.energy>.8);if(mate){a.state='mate';mate.state='mate';a.timer=mate.timer=130;a.partner=mate;mate.partner=a}}
+ if(a.state==='wander'&&a.energy<.32&&rand()<.0008){a.state='sleep';a.timer=180+rand()*180}if(a.state==='wander'&&a.behavior==='patrol'&&a.behaviorTimer<15)a.a+=Math.sin(a.lumHue)*.7;
 }
 if(a.age>t.life||a.energy<=0||a.health<=0||a.state==='dead')a.dead=true;
 if(rand()<.002){slime.push({x:a.x,y:ground(a.x)-2,vx:a.vx*.18,vy:0,life:760,type:a.type,r:3+rand()*5,spread:.2+rand()*.6,phase:rand()*TAU,hue:a.lumHue})}
