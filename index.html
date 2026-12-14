@@ -146,8 +146,7 @@ else if(a.type===4){for(let i=0;i<15;i++){const u=i/14,x=-r*3.8+u*r*5.8,y=Math.s
 else if(a.type===5){ctx.fillStyle=shell;stroke(1);ctx.beginPath();ctx.ellipse(0,0,r*.72,r*.62,0,0,TAU);ctx.fill();ctx.stroke();for(let i=0;i<4;i++){const angle=i*TAU/4+ph*.12,len=r*(2.8+(i%2)*.8),wave=Math.sin(ph*1.8+i*1.7);ctx.save();ctx.rotate(angle);stroke(Math.max(.8,r*.09));ctx.beginPath();ctx.moveTo(r*.4,0);ctx.bezierCurveTo(len*.35,wave*r*.8,len*.72,-wave*r*.9,len,Math.sin(ph*1.5+i)*r*.55);ctx.stroke();ctx.fillStyle=shell;ctx.beginPath();ctx.ellipse(len,Math.sin(ph*1.5+i)*r*.55,r*.28,r*.22,0,0,TAU);ctx.fill();ctx.stroke();glow(len,Math.sin(ph+i)*r*.3,r*.55,c,.14);ctx.restore()}}
 else{ctx.fillStyle=rgba(c,.28);stroke(.7);ctx.beginPath();ctx.ellipse(0,0,r*1.2,r*.8,0,0,TAU);ctx.fill();ctx.stroke();for(let i=0;i<10;i++){const q=ph*1.6+i*TAU/10,len=r*(1.2+.5*Math.sin(ph+i));stroke(.55);ctx.beginPath();ctx.moveTo(Math.cos(q)*r*.7,Math.sin(q)*r*.5);ctx.quadraticCurveTo(Math.cos(q)*len,Math.sin(q)*len,Math.cos(q)*len*1.5,Math.sin(q)*len*1.5);ctx.stroke()}}
 // Layered cuticle: species-independent pigment marbling, overlapping scales and directional ridges.
-ctx.save();ctx.globalCompositeOperation='source-atop';ctx.globalAlpha=.48;
-const bodyW=a.type===4?r*2.8:a.type===3?r*.8:r*1.12,bodyH=a.type===4?r*.55:r*.68;
+ctx.save();const bodyW=a.type===4?r*2.8:a.type===3?r*.8:r*1.12,bodyH=a.type===4?r*.55:r*.68;ctx.beginPath();ctx.ellipse(0,0,bodyW,bodyH,0,0,TAU);ctx.clip();ctx.globalAlpha=.48;
 const mottles=14;
 for(let i=0;i<mottles;i++){
  const u=((i*37+a.type*13)%101)/100, v=((i*61+Math.floor(a.phase*2))%97)/97;
