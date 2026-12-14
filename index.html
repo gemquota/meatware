@@ -48,6 +48,28 @@ const canvas=document.getElementById('world'),ctx=canvas.getContext('2d',{alpha:
 let w=0,h=0,dpr=1,tick=0,seed=91731,running=true,last=0,acc=0,lastDraw=0,fauna=[],flora=[],spores=[],slime=[],links=[],food=[];
 const FOOTPRINT=[1.55,2.15,1.9,2.55,3.05,2.8,1.45,2.2];
 function bodyRadius(a){return a.r*FOOTPRINT[a.type]}
+function collisionReach(a,angle){
+ const local=angle-a.a,forward=Math.max(0,Math.cos(local)),side=Math.abs(Math.sin(local));
+ const body=a.r*(.72+forward*.62+side*.2);
+ const appendage=[0,1.15,.9,2.15,1.7,2.4,.35,.95][a.type]*a.r;
+ return body+appendage*(.28+.72*side);
+}
+function resolveFaunaCollisions(){
+ for(let pass=0;pass<3;pass++) for(let i=0;i<fauna.length;i++) for(let j=i+1;j<fauna.length;j++){
+  const a=fauna[i],b=fauna[j]; if(a.state==='dead'||b.state==='dead')continue;
+  let dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy;if(d2<.0001){dx=(i%2?1:-1)*.1;dy=.1;d2=.02}
+  const d=Math.sqrt(d2),nx=dx/d,ny=dy/d,ra=collisionReach(a,Math.atan2(dy,dx)),rb=collisionReach(b,Math.atan2(-dy,-dx));
+  const gap=ra+rb+Math.max(3,(a.r+b.r)*.22),overlap=gap-d;if(overlap<=0)continue;
+  const invA=1/Math.max(1,a.r*a.r),invB=1/Math.max(1,b.r*b.r),sum=invA+invB;
+  const correction=Math.min(overlap*.62,Math.max(1,(a.r+b.r)*.42));
+  a.x-=nx*correction*invA/sum;a.y-=ny*correction*invA/sum;
+  b.x+=nx*correction*invB/sum;b.y+=ny*correction*invB/sum;
+  const closing=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;
+  if(closing>0){const impulse=closing*.42;a.vx-=nx*impulse*invA/sum;a.vy-=ny*impulse*invA/sum;b.vx+=nx*impulse*invB/sum;b.vy+=ny*impulse*invB/sum}
+  const slide=.018*overlap;a.vx-=ny*slide;a.vy+=nx*slide;b.vx+=ny*slide;b.vy-=nx*slide;
+ }
+ for(const a of fauna){a.x=clamp(a.x,8,w-8);a.y=clamp(a.y,18,ground(clamp(a.x,0,w))-a.r*.5)}
+}
 const TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},mix=(a,b,t)=>a+(b-a)*t,rgba=(c,a)=>'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';
 const types=[
 {name:'SKITTER',c:[255,113,173],r:8,speed:.72,life:4200,diet:'grazer'},
@@ -78,7 +100,10 @@ else{
  if(a.type===0||a.type===4){target=nearest(a,food,95);if(target){tx=target.x-a.x;ty=target.y-a.y;if(Math.hypot(tx,ty)<a.r+7){target.life=0;a.state='eat';a.timer=95}}else if(rand()<.001)a.state='sleep'}
  if(a.type===1||a.type===6||a.type===7){target=nearest(a,flora,140,p=>p.type===1||p.type===2||p.type===3||p.type===4||p.type===5);if(target){tx=target.x-a.x;ty=target.y-a.y;if(Math.hypot(tx,ty)<a.r+target.scale*18){target.health=Math.max(0,target.health-.0006);a.energy+=.00015}}if(rand()<.0004)a.state='sleep'}
  if(a.type===2||a.type===3){target=nearest(a,fauna,160,p=>p!==a&&(p.type===0||p.type===6));if(target){tx=target.x-a.x;ty=target.y-a.y;if(Math.hypot(tx,ty)<a.r+target.r){target.health-=.008;a.energy+=.001;if(target.health<=0){target.state='dead';food.push({x:target.x,y:ground(target.x)-4,life:1300,v:1.8})}}}else if(rand()<.0006)a.state='sleep'}
- if(a.state==='wander'){const desired=Math.atan2((ty||Math.sin(a.phase*.3))+sepY*42,(tx||Math.cos(a.phase*.25))+sepX*42),diff=Math.atan2(Math.sin(desired-a.a),Math.cos(desired-a.a));a.turn=clamp(a.turn+diff*.012,-.025,.025);a.a+=a.turn;a.turn*=.91}
+ if(a.state==='wander'){const desired=Math.atan2((ty||Math.sin(a.phase*.3))+sepY*42,(tx||Math.cos(a.phase*.25))+sepX*42),diff=Math.atan2(Math.sin(desired-a.a),Math.cos(desired-a.a));a.turn=clamp(a.turn+diff*.012,-.025,.025);a.a+=a.turn;a.turn*=.91
+ // A distinct head leads the trajectory; heading follows the actual velocity without allowing reverse drift.
+ if(a.type!==6&&a.type!==7&&Math.hypot(a.vx,a.vy)>.12){const travel=Math.atan2(a.vy,a.vx),err=Math.atan2(Math.sin(travel-a.a),Math.cos(travel-a.a));a.a+=clamp(err,-.055,.055)*.32}
+}
  if(a.type===0){a.vx=(a.vx+Math.cos(a.a)*.032*rate+sepX*.12)*.93;a.x+=a.vx;a.y=g-a.r*.5+Math.sin(a.phase*2.4)*2.5}
  else if(a.type===1||a.type===6||a.type===7){a.vx=(a.vx+Math.cos(a.a)*.018*rate+sepX*.095)*.975;a.vy=(a.vy+Math.sin(a.phase*.9)*.025+sepY*.09)*.985;a.x+=a.vx;a.y+=a.vy+Math.sin(a.phase*1.1)*.18}
  else if(a.type===4){a.vx=(a.vx+Math.cos(a.a)*.027*rate+sepX*.11)*.94;a.x+=a.vx;a.y=g-a.r*.18+Math.sin(a.phase*1.8)*2.5}
@@ -90,6 +115,7 @@ else{
 if(a.age>t.life||a.energy<=0||a.health<=0||a.state==='dead')a.dead=true;
 if(rand()<.002){slime.push({x:a.x,y:ground(a.x)-2,vx:a.vx*.18,vy:0,life:760,type:a.type,r:3+rand()*5,spread:.2+rand()*.6,phase:rand()*TAU,hue:a.lumHue})}
 }
+resolveFaunaCollisions();
 fauna=fauna.filter(a=>!a.dead);
 food=food.filter(f=>--f.life>0);
 for(const s of spores){s.x+=s.vx;s.y+=s.vy;s.vy+=.002;s.life--;if(s.life<0&&flora.length<240&&rand()<.08){const x=clamp(s.x,0,w);flora.push(plant(x,Math.floor(rand()*3)))}}spores=spores.filter(s=>s.life>0);
@@ -119,6 +145,19 @@ else if(a.type===3){ctx.fillStyle=shell;stroke(1.2);ctx.beginPath();ctx.moveTo(-
 else if(a.type===4){for(let i=0;i<15;i++){const u=i/14,x=-r*3.8+u*r*5.8,y=Math.sin(ph*2.1-u*3.4)*r*(.18+u*.2),rr=r*(.48*(1-u)+.12);ctx.fillStyle=shell;stroke(.55);ctx.beginPath();ctx.ellipse(x,y,rr*1.4,rr*.8,Math.sin(ph-u*2)*.16,0,TAU);ctx.fill();ctx.stroke()}ctx.fillStyle='#f8f3d9';ctx.beginPath();ctx.arc(r*1.35,-r*.12,r*.12,0,TAU);ctx.fill()}
 else if(a.type===5){ctx.fillStyle=shell;stroke(1);ctx.beginPath();ctx.ellipse(0,0,r*.72,r*.62,0,0,TAU);ctx.fill();ctx.stroke();for(let i=0;i<4;i++){const angle=i*TAU/4+ph*.12,len=r*(2.8+(i%2)*.8),wave=Math.sin(ph*1.8+i*1.7);ctx.save();ctx.rotate(angle);stroke(Math.max(.8,r*.09));ctx.beginPath();ctx.moveTo(r*.4,0);ctx.bezierCurveTo(len*.35,wave*r*.8,len*.72,-wave*r*.9,len,Math.sin(ph*1.5+i)*r*.55);ctx.stroke();ctx.fillStyle=shell;ctx.beginPath();ctx.ellipse(len,Math.sin(ph*1.5+i)*r*.55,r*.28,r*.22,0,0,TAU);ctx.fill();ctx.stroke();glow(len,Math.sin(ph+i)*r*.3,r*.55,c,.14);ctx.restore()}}
 else{ctx.fillStyle=rgba(c,.28);stroke(.7);ctx.beginPath();ctx.ellipse(0,0,r*1.2,r*.8,0,0,TAU);ctx.fill();ctx.stroke();for(let i=0;i<10;i++){const q=ph*1.6+i*TAU/10,len=r*(1.2+.5*Math.sin(ph+i));stroke(.55);ctx.beginPath();ctx.moveTo(Math.cos(q)*r*.7,Math.sin(q)*r*.5);ctx.quadraticCurveTo(Math.cos(q)*len,Math.sin(q)*len,Math.cos(q)*len*1.5,Math.sin(q)*len*1.5);ctx.stroke()}}
+// Layered cuticle: species-independent pigment marbling, overlapping scales and directional ridges.
+ctx.save();ctx.globalCompositeOperation='source-atop';ctx.globalAlpha=.48;
+const bodyW=a.type===4?r*2.8:a.type===3?r*.8:r*1.12,bodyH=a.type===4?r*.55:r*.68;
+const mottles=14;
+for(let i=0;i<mottles;i++){
+ const u=((i*37+a.type*13)%101)/100, v=((i*61+Math.floor(a.phase*2))%97)/97;
+ const px=(u-.5)*bodyW*1.7,py=(v-.5)*bodyH*1.8;
+ const tone=i%3===0?[232,246,218]:i%3===1?[24,45,55]:[c[0]*.55,c[1]*.58,c[2]*.62];
+ ctx.fillStyle=rgba(tone,i%3===0?.22:.2);ctx.beginPath();ctx.ellipse(px,py,r*(.07+(i%4)*.025),r*(.045+(i%3)*.018),((i%5)-2)*.24,0,TAU);ctx.fill();
+}
+ctx.globalAlpha=.32;ctx.strokeStyle='rgba(235,255,242,.58)';ctx.lineWidth=Math.max(.45,r*.025);
+for(let k=-3;k<=3;k++){ctx.beginPath();ctx.moveTo(k*r*.22,-bodyH);ctx.quadraticCurveTo(k*r*.22+Math.sin(ph+k)*r*.08,0,k*r*.22,bodyH);ctx.stroke()}
+ctx.restore();
 if(a.state==='mate')glow(0,0,r*1.8,[255,190,125],.12);
 const bio=[75+Math.sin(a.lumHue)*35,205+Math.cos(a.lumHue)*35,215+Math.sin(a.lumHue*.7)*35],beat=.45+.55*Math.pow(Math.max(0,Math.sin(ph*.58+a.lumHue)),2),light=a.lum*beat;ctx.globalCompositeOperation='lighter';const nodes=a.type===3?8:a.type===5?5:a.type===4?9:4;for(let i=0;i<nodes;i++){const u=(i+.5)/nodes,x=(u-.5)*r*(a.type===4?5:1.5),y=Math.sin(ph+i*1.7)*r*.12;glow(x,y,r*(.12+light*.13),bio,.09+light*.2);ctx.fillStyle=rgba(bio,.3+light*.4);ctx.beginPath();ctx.arc(x,y,Math.max(.55,r*(.025+light*.02)),0,TAU);ctx.fill()}ctx.globalCompositeOperation='source-over';ctx.restore()}
 function render(){drawTerrain();for(const f of food){glow(f.x,f.y,10,[216,255,126],.12);ctx.fillStyle='#dfff9a';ctx.beginPath();ctx.arc(f.x,f.y,2.2,0,TAU);ctx.fill()}for(const s of slime){const fade=Math.min(1,s.life/180),rr=s.r||5;ctx.save();ctx.translate(s.x,s.y);ctx.rotate(Math.sin(s.phase||0)*.08);const liquid=ctx.createRadialGradient(-rr*.22,-rr*.8,1,0,0,rr*1.5);liquid.addColorStop(0,'rgba(221,255,235,'+(.42*fade)+')');liquid.addColorStop(.22,'rgba(115,239,196,'+(.38*fade)+')');liquid.addColorStop(.72,'rgba(47,154,137,'+(.28*fade)+')');liquid.addColorStop(1,'rgba(28,89,91,0)');ctx.fillStyle=liquid;ctx.beginPath();ctx.moveTo(-rr*1.35,0);ctx.bezierCurveTo(-rr*1.2,-rr*.65,-rr*.35,-rr*.48,0,-rr*.36);ctx.bezierCurveTo(rr*.55,-rr*.72,rr*1.4,-rr*.36,rr*1.3,0);ctx.bezierCurveTo(rr*.9,rr*.4,rr*.25,rr*.34,0,rr*.2);ctx.bezierCurveTo(-rr*.55,rr*.45,-rr*1.25,rr*.35,-rr*1.35,0);ctx.fill();ctx.fillStyle='rgba(230,255,239,'+(.38*fade)+')';ctx.beginPath();ctx.ellipse(-rr*.35,-rr*.22,rr*.27,rr*.08,-.2,0,TAU);ctx.fill();if((s.phase||0)%5<.12){ctx.fillStyle='rgba(207,255,235,'+(.42*fade)+')';ctx.beginPath();ctx.arc(rr*.35,-rr*.12,Math.max(.7,rr*.07),0,TAU);ctx.fill()}ctx.restore()}for(const p of flora)drawPlant(p);for(const l of links){ctx.strokeStyle='rgba(121,255,208,.35)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(l.a.x,l.a.y-12);ctx.quadraticCurveTo((l.a.x+l.b.x)/2,(l.a.y+l.b.y)/2-12,l.b.x,l.b.y);ctx.stroke();glow((l.a.x+l.b.x)/2,(l.a.y+l.b.y)/2,12,[121,255,208],.08)}for(const s of spores){glow(s.x,s.y,8,[184,255,209],.18);ctx.fillStyle='rgba(202,255,222,.7)';ctx.fillRect(s.x,s.y,2,2)}for(const a of fauna)drawFauna(a);$('cycle').textContent='BENTHIC BIOME · '+fauna.length+' FAUNA / '+flora.length+' FLORA'}
