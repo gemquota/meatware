@@ -74,6 +74,10 @@ try {
   await page.locator("#seed").fill("123456");
   await page.locator("#reset").click();
 
+  // Disable external forces so the isolated collision checks measure contact impulses only.
+  await page.locator("#gravity").evaluate(el => { el.value = "0"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+  await page.locator("#attraction").evaluate(el => { el.value = "0"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+
   // Controlled two-body collision: total mass and linear momentum should be conserved;
   // the inelastic collision must not increase kinetic energy.
   const collisionBefore = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
