@@ -60,7 +60,7 @@ try{
  if(!(afterWheel>beforeWheel))throw new Error("Vertical wheel scrolling did not move the camera down: "+beforeWheel+" -> "+afterWheel);
  const zoomBefore=await abyss.evaluate(()=>window.MeatwareCamera.state.zoom);await abyss.mouse.wheel(0,-120);const zoomAfter=await abyss.evaluate(()=>window.MeatwareCamera.state.zoom);
  if(zoomAfter!==zoomBefore)throw new Error("Ordinary wheel scrolling should pan, not zoom");
- await abyss.mouse.wheel(0,-120,{modifiers:["Control"]});const ctrlZoom=await abyss.evaluate(()=>window.MeatwareCamera.state.zoom);
+ await abyss.keyboard.down("Control");await abyss.mouse.wheel(0,-120);await abyss.keyboard.up("Control");const ctrlZoom=await abyss.evaluate(()=>window.MeatwareCamera.state.zoom);
  if(!(ctrlZoom>zoomAfter)||ctrlZoom>cameraCheck.maxZoom+1e-6)throw new Error("Ctrl-wheel zoom failed or exceeded bounds: "+zoomAfter+" -> "+ctrlZoom);
  await abyss.evaluate(()=>window.MeatwareCamera.state.fit());
  await abyss.evaluate(()=>{document.getElementById("density").value="64";window.MeatwareDiagnostics.reset()});
