@@ -84,7 +84,7 @@ try {
     benchmark.push({ target, dots: sample.dots, fps: await page.locator("#fps").textContent(), physicsAvgMs: sample.physicsAvgMs, physicsMaxMs: sample.physicsMaxMs, droppedSteps: sample.droppedSteps });
     if (target === 500) load500 = sample;
   }
-  assert.match((await page.locator("#physicsCost").textContent()).trim(), /^\\d+\\.\\d+ \\/ \\d+\\.\\d+$/, "physics cost should be visible in the HUD");
+  assert.match((await page.locator("#physicsCost").textContent()).trim(), /^\d+\.\d+ \/ \d+\.\d+$/, "physics cost should be visible in the HUD");
   console.log("Population benchmark sweep", JSON.stringify(benchmark));
 
   await page.locator("#speed").evaluate(el => { el.value = "2"; el.dispatchEvent(new Event("input", { bubbles: true })); });
