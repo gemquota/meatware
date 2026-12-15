@@ -24,6 +24,7 @@ try {
   const moving = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
   assert.ok(moving.tick > initial.tick, "simulation ticks must advance");
   assert.ok(moving.dots > 0 && moving.lava > 0, "both materials must remain active");
+  assert.ok(moving.minX >= 0 && moving.minY >= 0 && moving.maxX <= moving.width && moving.maxY <= moving.height, "moving particles must remain inside the world");
 
   await page.locator("#pause").click();
   const pausedAt = await page.evaluate(() => window.MeatwarePrimordial.snapshot().tick);
