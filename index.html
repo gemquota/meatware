@@ -53,7 +53,7 @@ function physics(dt){
  }
  // Pass 2: integrate gravity and velocity.
  const g=.006*gravity,time=tick*.0166667;
- for(const d of dots){d.age+=dt;d.heat=Math.max(0,d.heat-dt*.035);d.moisture=Math.min(1.5,(d.moisture||0)+dt*(d.y<worldH*.28?.018:.002));d.jetCooldown=Math.max(0,d.jetCooldown-dt);d.energy=Math.min(1.5,d.energy+dt*(.012+d.heat*.004));
+ for(const d of dots){d.age+=dt;d.heat=Math.max(0,d.heat-dt*.035);d.moisture=Math.min(1.5,(d.moisture||0)+dt*(d.y<worldH*.28?.018:.002));d.jetCooldown=Math.max(0,d.jetCooldown-dt);d.energy=Math.min(1.5,d.energy+dt*(.02+d.heat*.004));
   const windX=Math.sin(d.y*.009+time*.73)*.018+Math.sin(d.x*.004-time*.31)*.012,windY=Math.cos(d.x*.006+time*.47)*.006;
   let thermal=0;for(const l of lava){const dx=d.x-l.x,dy=d.y-l.y,rr=90+l.r*5;if(dx*dx+dy*dy<rr*rr)thermal=Math.max(thermal,Math.exp(-(dx*dx+dy*dy)/(rr*rr)))}
   const gliding=d.units>=110,windSense=d.units>=80,thermalSense=d.units>=45;
@@ -62,9 +62,9 @@ function physics(dt){
   const tier=d.units>=20?2:d.units>=10?1:0;
   if(tier>0&&d.jetCooldown<=0&&d.energy>.08&&(d.vy>.12||d.y>worldH*.78)){
    const overdrive=d.units>=150&&d.energy>.72&&d.vy>.2?1.55:1;
-   const power=(.012+Math.log2(d.units+1)*.004)*d.genes.thrust*overdrive;
+   const power=(.14+Math.log2(d.units+1)*.04)*d.genes.thrust*overdrive;
    const aim=tier>=2?clamp(-d.vx*d.genes.steering*(windSense?1.35:1),-.48,.48):0;
-   d.vx+=Math.sin(aim)*power;d.vy-=Math.cos(aim)*power;d.energy-=power*(.9/d.genes.efficiency)*(overdrive>1?1.3:1);
+   d.vx+=Math.sin(aim)*power;d.vy-=Math.cos(aim)*power;d.energy-=power*(.06/d.genes.efficiency)*(overdrive>1?1.3:1);
    d.jetCooldown=d.genes.cooldown*(1+Math.sqrt(d.units)*.055)*(d.units>=60?.78:1)*(overdrive>1?1.25:1);
    d.jets++;totalJetBursts++;d.lastJet=aim;
   }
