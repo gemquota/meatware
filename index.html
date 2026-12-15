@@ -51,9 +51,9 @@ function physics(dt){
      const overlap=min-dist,invMass=1/a.mass+1/b.mass,correction=Math.max(0,overlap-.01)*.65/invMass;
      a.x-=nx*correction/a.mass;a.y-=ny*correction/a.mass;b.x+=nx*correction/b.mass;b.y+=ny*correction/b.mass;
      if(dist<min*.68&&Math.hypot(b.vx-a.vx,b.vy-a.vy)<.7){
-      const m=a.mass+b.mass,px=a.vx*a.mass+b.vx*b.mass,py=a.vy*a.mass+b.vy*b.mass;
+      const oldMass=a.mass,m=a.mass+b.mass,px=a.vx*a.mass+b.vx*b.mass,py=a.vy*a.mass+b.vy*b.mass,heat=(a.heat*a.mass+b.heat*b.mass)/m;
       a.x=(a.x*a.mass+b.x*b.mass)/m;a.y=(a.y*a.mass+b.y*b.mass)/m;a.vx=px/m;a.vy=py/m;
-      a.mass=m;a.r=Math.sqrt(m);a.heat=(a.heat*a.mass+b.heat*b.mass)/m;b.dead=true;
+      a.mass=m;a.r=Math.sqrt(m);a.heat=heat;b.dead=true;
      }
     }
    }
