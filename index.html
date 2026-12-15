@@ -146,7 +146,7 @@ addEventListener('resize',resize,{passive:true});resize();camera=window.Meatware
 function plant(x,type){const y=ground(x);return{x,y,type,phase:rand()*TAU,age:rand()*500,scale:(.12+Math.pow(rand(),1.5)*.28)*.5,health:.8+rand()*.2,food:1,bend:0,bendV:0}}
 function creature(x,type,parent){
  const mutation=Number($('mutation').value)/100,inherit=(key,base,spread)=>parent?clamp(parent[key]+(rand()-.5)*spread*mutation,base*.55,base*1.65):base*(1+(rand()-.5)*spread);
- const y=waterline()+vh*.2+rand()*vh*.48;
+ const y=waterline()+vh*.08+rand()*Math.max(20,ground(x)-waterline()-vh*.16);
  return{x,y,vx:(rand()-.5)*.3,vy:0,a:rand()*TAU,turn:0,phase:rand()*TAU,stride:.45+rand()*1.15,lum:.2+rand()*.85,lumHue:rand()*TAU,deform:rand()*TAU,energy:.8+rand()*.4,age:0,type,
  r:types[type].r*(.30+Math.pow(rand(),.72)*1.05)*.52*.34,length:inherit('length',1,.9),width:inherit('width',1,.85),armReach:inherit('armReach',type===3?2.6:type===5?3.1:1.5,1.1),wingSpan:inherit('wingSpan',1.65,.8),legSpread:inherit('legSpread',1,.9),waveAmp:inherit('waveAmp',.24,1.2),tailLength:inherit('tailLength',7.6,.8),
  legs:Math.max(4,Math.round(inherit('legs',6,1.2))),arms:Math.max(3,Math.round(inherit('arms',type===3?8:4,1.1))),segments:Math.max(24,Math.round(inherit('segments',42,1.2))),
@@ -271,7 +271,7 @@ function abyssalRestore(input){
  const nextTerrain=s.terrain.map(y=>y*sy-(s.version===1?h*.16:0));
  fauna=nextFauna;flora=next.flora;spores=next.spores;slime=next.slime;food=next.food;eggs=next.eggs;links=next.links;vents=next.vents;overhangs=next.overhangs;brineLake=s.version===1?null:(s.brineLake?{...s.brineLake,x:s.brineLake.x*sx,width:s.brineLake.width*sx,depth:s.brineLake.depth*sy}:null);
  terrain=nextTerrain;terrainBase=s.terrainBase*sy-(s.version===1?h*.16:0);seed=s.seed>>>0;tick=s.tick;
- if(s.version<3){for(const a of fauna){a.x*=4;a.y*=4;a.r*=.5}for(const p of flora){p.x*=4;p.y*=4;p.scale*=.5}for(const f of food){f.x*=4;f.y*=4}terrain=terrain.map(y=>y*4);terrainBase*=4;makeFeatures();makeUnderground();populateDeepLife()}else{deepCaves=nextDeepCaves;deepLife=nextDeepLife;caveTunnels=nextCaveTunnels;burrows=nextBurrows}running=false;acc=0;last=0;$("pause").textContent="RESUME";$("state").textContent="Ⅱ RESTORED";
+ if(s.version<3){for(const a of fauna){a.r*=.5;a.y=waterline()+clamp(a.y/Math.max(1,terrainBase),.08,.92)*(ground(a.x)-waterline())}for(const p of flora){p.y=ground(p.x);p.scale*=.5}for(const f of food){f.y=ground(f.x)-3}makeFeatures();makeUnderground();populateDeepLife()}else{deepCaves=nextDeepCaves;deepLife=nextDeepLife;caveTunnels=nextCaveTunnels;burrows=nextBurrows}running=false;acc=0;last=0;$("pause").textContent="RESUME";$("state").textContent="Ⅱ RESTORED";
  camera?.clamp?.();stats();render();
 }
 window.MeatwareAbyssal={snapshot:abyssalSnapshot,load:abyssalRestore,step:()=>{step();render();window.MeatwareStateTimelineInstance?.markDirty()},reset:seedWorld,getClock:()=>({tick,seed,running}),get running(){return running}};
