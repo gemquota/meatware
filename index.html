@@ -93,7 +93,8 @@ function drawObsidian(){
 function drawWater(){
  for(const w of water){const r=w.r;const g=ctx.createRadialGradient(w.x-r*.38,w.y-r*.48,r*.08,w.x,w.y,r*1.25);g.addColorStop(0,'#f1ffff');g.addColorStop(.18,'#b8f1ff');g.addColorStop(.52,'#4ba6d8');g.addColorStop(.82,'#17608e');g.addColorStop(1,'#0b2d50');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(w.x,w.y,r*.88,r*1.12,0,0,TAU);ctx.fill();ctx.strokeStyle='#bdeeffaa';ctx.lineWidth=.8;ctx.stroke();ctx.fillStyle='#ffffffcc';ctx.beginPath();ctx.ellipse(w.x-r*.27,w.y-r*.38,Math.max(.7,r*.19),Math.max(.5,r*.1),-.5,0,TAU);ctx.fill()}
 }
-\nfunction physics(dt){
+
+function physics(dt){
  tick++;
  const cell=80,key=(x,y)=>Math.floor(x/cell)+':'+Math.floor(y/cell);
  const buildGrid=items=>{const g=new Map();for(let i=0;i<items.length;i++){const p=items[i],k=key(p.x,p.y);if(!g.has(k))g.set(k,[]);g.get(k).push(i)}return g};
@@ -113,8 +114,7 @@ function drawWater(){
  const g=.006*gravity;
  for(const d of dots){d.age+=dt;d.heat=Math.max(0,d.heat-dt*.035);d.vy+=g;d.vx*=.9995;d.vy*=.9995;d.x+=d.vx;d.y+=d.vy;
   if(d.x<d.r){d.x=d.r;d.vx=Math.abs(d.vx)*.72}if(d.x>worldW-d.r){d.x=worldW-d.r;d.vx=-Math.abs(d.vx)*.72}
-  if(d.y<d.r){d.y=d.r;d.vy=Math.abs(d.vy)*.72}if(d.y>worldH-d.r){d.y=worldH-d.r;d.vy=-Math.abs(d.vy)*.58}
-  for(const d of dots)if(d.y+d.r>lavaSurfaceY()){d.heat=Math.min(2,d.heat+dt*.8);if(d.heat>1.2)d.dead=true}
+  if(d.y<d.r){d.y=d.r;d.vy=Math.abs(d.vy)*.72}if(d.y>worldH-d.r){d.y=worldH-d.r;d.vy=-Math.abs(d.vy)*.58}if(d.y+d.r>lavaSurfaceY()){d.heat=Math.min(2,d.heat+dt*.8);if(d.heat>1.2)d.dead=true}
  }
  // Pass 3: rebuild broadphase on integrated positions, then resolve contacts.
  for(let iteration=0;iteration<2;iteration++){
@@ -145,12 +145,14 @@ function drawWater(){
  }
  dots=dots.filter(d=>!d.dead);lava=lava.filter(l=>l.age<45&&l.heat>0);
  const target=Number($('population').value);if(dots.length<target&&tick%12===0)dots.push(makeDot(rand()*worldW,rand()*worldH*.45));
- if(tick%240===0&&lava.length<90)erupt(3);\n updateWater(dt);
+ if(tick%240===0&&lava.length<90)erupt(3);
+ updateWater(dt);
 }
 function glow(x,y,r,color,alpha){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba('+color+','+alpha+')');g.addColorStop(1,'rgba('+color+',0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill()}
 function render(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,vw,vh);ctx.fillStyle='#08090d';ctx.fillRect(0,0,vw,vh);
  for(const l of lava){const pulse=1+.08*Math.sin(l.phase);glow(l.x,l.y,l.r*5,'255,85,27',.25);glow(l.x,l.y,l.r*2,'255,164,52',.35);ctx.fillStyle='#ff8b35';ctx.beginPath();ctx.arc(l.x,l.y,l.r*pulse,0,TAU);ctx.fill();ctx.fillStyle='#ffe4a1';ctx.beginPath();ctx.arc(l.x-l.r*.2,l.y-l.r*.25,l.r*.28,0,TAU);ctx.fill()}
- drawLavaPool();drawObsidian();drawWater();\n for(const d of dots){const r=d.r;if(d.heat>.2)glow(d.x,d.y,r*3,'255,135,70',Math.min(.3,d.heat*.12));ctx.fillStyle=d.heat>.2?'#ffd19a':'#858d96';ctx.beginPath();ctx.arc(d.x,d.y,r,0,TAU);ctx.fill()}
+ drawLavaPool();drawObsidian();drawWater();
+ for(const d of dots){const r=d.r;if(d.heat>.2)glow(d.x,d.y,r*3,'255,135,70',Math.min(.3,d.heat*.12));ctx.fillStyle=d.heat>.2?'#ffd19a':'#858d96';ctx.beginPath();ctx.arc(d.x,d.y,r,0,TAU);ctx.fill()}
  $('count').textContent=dots.length;$('lavaCount').textContent=lava.length;$('obsidianCount').textContent=obsidian.length;$('waterCount').textContent=water.length;$('lavaLevel').textContent=((lavaDepth+lavaRise)/worldH*100).toFixed(1)+'%';$('ticks').textContent=tick;$('simtime').textContent=fmt(tick/60);$('elapsed').textContent=fmt((performance.now()-startTime)/1000);$('dropped').textContent=droppedSteps;$('physicsCost').textContent=(physicsSamples?physicsTotalMs/physicsSamples:0).toFixed(1)+' / '+physicsMaxMs.toFixed(1)
 }
 function fmt(sec){sec=Math.max(0,Math.floor(sec));return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')}
