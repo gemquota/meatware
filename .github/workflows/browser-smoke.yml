@@ -1,7 +1,7 @@
 name: Browser verification
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'workbench/**']
   push:
     branches: [main]
     paths:
