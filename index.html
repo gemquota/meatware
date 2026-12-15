@@ -234,7 +234,7 @@ function render(){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,c
 function loop(t){requestAnimationFrame(loop);const dt=Math.min(2,(t-last)/16.67||1);last=t;if(running){acc+=dt;let n=0;while(acc>=1&&n<2){step();acc--;n++}if(n)window.MeatwareStateTimelineInstance?.markDirty()}if(t-lastDraw>32){render();lastDraw=t}}
 $('pause').onclick=()=>{running=!running;$('pause').textContent=running?'PAUSE':'RESUME';$('state').textContent=running?'● LIVE':'Ⅱ SUSPENDED';if(!running)window.MeatwareStateTimelineInstance?.save()};
 const drawer=$('controlDrawer'),drawerToggle=$('drawerToggle');drawerToggle.onclick=()=>{const collapsed=drawer.classList.toggle('is-collapsed');drawerToggle.setAttribute('aria-expanded',String(!collapsed))};drawer.addEventListener('keydown',e=>{if(e.key==='Escape'&&!drawer.classList.contains('is-collapsed')){drawer.classList.add('is-collapsed');drawerToggle.setAttribute('aria-expanded','false')}});
-$('reset').onclick=()=>{seedWorld();running=true;$('pause').textContent='PAUSE';$('state').textContent='● LIVE';window.MeatwareStateTimelineInstance?.markDirty();window.MeatwareStateTimelineInstance?.save()};$('burst').onclick=()=>{bloom();window.MeatwareStateTimelineInstance?.markDirty()};
+$('reset').onclick=()=>{window.MeatwareStateTimelineInstance?.allowOverwrite();seedWorld();running=true;$('pause').textContent='PAUSE';$('state').textContent='● LIVE';window.MeatwareStateTimelineInstance?.markDirty();window.MeatwareStateTimelineInstance?.save()};$('burst').onclick=()=>{bloom();window.MeatwareStateTimelineInstance?.markDirty()};
 $('density').oninput=e=>$('densityValue').textContent=e.target.value;$('mutation').oninput=e=>$('mutationValue').textContent=e.target.value+'%';$('activity').oninput=e=>$('activityValue').textContent=(e.target.value/100).toFixed(2)+'×';
 // Camera & Interaction is installed by the Simulation Workbench camera module.
 function abyssalSnapshot(){
@@ -259,6 +259,6 @@ function abyssalRestore(input){
  camera?.clamp?.();stats();render();
 }
 window.MeatwareAbyssal={snapshot:abyssalSnapshot,load:abyssalRestore,step:()=>{step();render();window.MeatwareStateTimelineInstance?.markDirty()},reset:seedWorld,getClock:()=>({tick,seed,running}),get running(){return running}};
-seedWorld();window.MeatwareAbyssal=window.MeatwareAbyssal||{};if(window.MeatwareStateTimeline){window.MeatwareStateTimelineInstance=window.MeatwareStateTimeline.attach({profile:"abyssal",engine:window.MeatwareAbyssal,isRunning:()=>running,onStatus:s=>{if(s.type==="error")$("state").textContent="AUTOSAVE ERROR";else if(s.type==="restored"){$("state").textContent="Ⅱ RESTORED"}}});window.MeatwareStateTimelineInstance.restore().then(restored=>{if(!restored)window.MeatwareStateTimelineInstance.save()})}requestAnimationFrame(loop);
+seedWorld();window.MeatwareAbyssal=window.MeatwareAbyssal||{};if(window.MeatwareStateTimeline){window.MeatwareStateTimelineInstance=window.MeatwareStateTimeline.attach({profile:"abyssal",engine:window.MeatwareAbyssal,isRunning:()=>running,onStatus:s=>{if(s.type==="error")$("state").textContent="AUTOSAVE ERROR";else if(s.type==="restored"){$("state").textContent="Ⅱ RESTORED"}}});window.MeatwareStateTimelineInstance.restore()}requestAnimationFrame(loop);
 })();</script>
 </body></html>
