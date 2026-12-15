@@ -29,26 +29,58 @@ function seed(){dots=[];lava=[];tick=0;for(let i=0;i<180;i++)dots.push(makeDot(r
 function erupt(n=18){for(let i=0;i<n;i++){const r=2+rand()*3.5;lava.push({x:worldW*(.15+rand()*.7),y:worldH+rand()*8,vx:(rand()-.5)*2.2,vy:-2-rand()*4,r,mass:r*r,heat:1,age:0,phase:rand()*TAU})}}
 function physics(dt){
  tick++;
- const cell=64,grid=new Map(),key=(x,y)=>Math.floor(x/cell)+':'+Math.floor(y/cell);
- for(let i=0;i<dots.length;i++){const d=dots[i],k=key(d.x,d.y);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(i)}
- // Pair forces are symmetric and mass weighted, so total internal momentum is conserved.
- for(let i=0;i<dots.length;i++){const a=dots[i],cx=Math.floor(a.x/cell),cy=Math.floor(a.y/cell);
-  for(let yy=-1;yy<=1;yy++)for(let xx=-1;xx<=1;xx++){const bucket=grid.get((cx+xx)+':'+(cy+yy));if(!bucket)continue;for(const j of bucket){if(j<=i)continue;const b=dots[j],dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy;if(d2>260*260||d2<.0001)continue;const dist=Math.sqrt(d2),soft=dist+12,force=Math.min(.018,attraction*.0009*a.mass*b.mass/(soft*soft));const fx=dx/dist*force,fy=dy/dist*force;a.vx+=fx/a.mass*dt*3600;a.vy+=fy/a.mass*dt*3600;b.vx-=fx/b.mass*dt*3600;b.vy-=fy/b.mass*dt*3600;
-   const min=a.r+b.r;if(dist<min){const nx=dx/dist,ny=dy/dist,overlap=min-dist,rv=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(rv<0){const impulse=-(1.35)*rv/(1/a.mass+1/b.mass);a.vx-=impulse*nx/a.mass;b.vx+=impulse*nx/b.mass}const correction=Math.max(0,overlap-.02)*.48/(1/a.mass+1/b.mass);a.x-=nx*correction/a.mass;b.x+=nx*correction/b.mass;
-    if(dist<min*.72&&Math.hypot(b.vx-a.vx,b.vy-a.vy)<.85){const m=a.mass+b.mass,wa=a.mass/m,wb=b.mass/m;a.x=a.x*wa+b.x*wb;a.y=a.y*wa+b.y*wb;a.vx=(a.vx*a.mass+b.vx*b.mass)/m;a.vy=(a.vy*a.mass+b.vy*b.mass)/m;a.mass=m;a.r=Math.sqrt(m);a.heat=Math.max(a.heat,b.heat);b.dead=true}
+ // Rebuild broadphase after integration; each pair is processed once.
+ const cell=80,grid=new Map(),key=(x,y)=>Math.floor(x/cell)+':'+Math.floor(y/cell);
+ const buildGrid=(items)=>{const g=new Map();for(let i=0;i<items.length;i++){const p=items[i],k=key(p.x,p.y);if(!g.has(k))g.set(k,[]);g.get(k).push(i)}return g};
+ let grid=buildGrid(dots);
+ const G=.16,soft2=144,range2=260*260;
+ for(let i=0;i<dots.length;i++){
+  const a=dots[i],cx=Math.floor(a.x/cell),cy=Math.floor(a.y/cell),reach=Math.ceil(260/cell);
+  for(let yy=-reach;yy<=reach;yy++)for(let xx=-reach;xx<=reach;xx++){
+   const bucket=grid.get((cx+xx)+':'+(cy+yy));if(!bucket)continue;
+   for(const j of bucket){if(j<=i)continue;const b=dots[j];if(a.dead||b.dead)continue;
+    let dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy;if(d2>range2||d2<.0001)continue;
+    let dist=Math.sqrt(d2),inv=1/Math.sqrt(d2+soft2);
+    // Newtonian-like softened attraction. Equal and opposite impulses conserve momentum.
+    const f=G*attraction*a.mass*b.mass*inv*inv*inv;
+    a.vx+=f*dx/a.mass;a.vy+=f*dy/a.mass;b.vx-=f*dx/b.mass;b.vy-=f*dy/b.mass;
+    const min=a.r+b.r;
+    if(dist<min){
+     const nx=dx/dist,ny=dy/dist,rv=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
+     if(rv<0){const impulse=-1.25*rv/(1/a.mass+1/b.mass);a.vx-=impulse*nx/a.mass;a.vy-=impulse*ny/a.mass;b.vx+=impulse*nx/b.mass;b.vy+=impulse*ny/b.mass}
+     const overlap=min-dist,invMass=1/a.mass+1/b.mass,correction=Math.max(0,overlap-.01)*.65/invMass;
+     a.x-=nx*correction/a.mass;a.y-=ny*correction/a.mass;b.x+=nx*correction/b.mass;b.y+=ny*correction/b.mass;
+     if(dist<min*.68&&Math.hypot(b.vx-a.vx,b.vy-a.vy)<.7){
+      const m=a.mass+b.mass,px=a.vx*a.mass+b.vx*b.mass,py=a.vy*a.mass+b.vy*b.mass;
+      a.x=(a.x*a.mass+b.x*b.mass)/m;a.y=(a.y*a.mass+b.y*b.mass)/m;a.vx=px/m;a.vy=py/m;
+      a.mass=m;a.r=Math.sqrt(m);a.heat=(a.heat*a.mass+b.heat*b.mass)/m;b.dead=true;
+     }
+    }
    }
-  }}
+  }
  }
  dots=dots.filter(d=>!d.dead);
  const g=.42*gravity;
- for(const d of dots){d.age+=dt;d.vy+=g*dt*60;d.vx*=.999;d.vy*=.999;d.x+=d.vx*dt*60;d.y+=d.vy*dt*60;
-  if(d.x<d.r){d.x=d.r;d.vx=Math.abs(d.vx)*.72}if(d.x>worldW-d.r){d.x=worldW-d.r;d.vx=-Math.abs(d.vx)*.72}if(d.y<d.r){d.y=d.r;d.vy=Math.abs(d.vy)*.72}if(d.y>worldH-d.r){d.y=worldH-d.r;d.vy=-Math.abs(d.vy)*.58}
+ for(const d of dots){
+  d.age+=dt;d.heat=Math.max(0,d.heat-dt*.035);d.vy+=g;d.vx*=.9995;d.vy*=.9995;d.x+=d.vx;d.y+=d.vy;
+  if(d.x<d.r){d.x=d.r;d.vx=Math.abs(d.vx)*.72}if(d.x>worldW-d.r){d.x=worldW-d.r;d.vx=-Math.abs(d.vx)*.72}
+  if(d.y<d.r){d.y=d.r;d.vy=Math.abs(d.vy)*.72}if(d.y>worldH-d.r){d.y=worldH-d.r;d.vy=-Math.abs(d.vy)*.58}
  }
- for(const l of lava){l.age+=dt;l.phase+=dt*5;l.vy+=.16*dt*60;l.vx*=.996;l.vy*=.997;l.x+=l.vx*dt*60;l.y+=l.vy*dt*60;if(l.x<l.r||l.x>worldW-l.r)l.vx*=-.65;if(l.y>worldH-l.r){l.y=worldH-l.r;l.vy=-Math.abs(l.vy)*.32;l.vx*=.985}
-  for(const d of dots){const dx=d.x-l.x,dy=d.y-l.y,rr=d.r+l.r;if(dx*dx+dy*dy<rr*rr){d.heat+=dt*.8;l.heat-=dt*.05;if(d.heat>1.4){d.dead=true;l.mass+=d.mass*.35;l.r=Math.sqrt(l.mass);l.heat=1.2}}}
+ // Lava uses its own broadphase against dots rather than an all-pairs scan.
+ grid=buildGrid(dots);
+ for(const l of lava){
+  l.age+=dt;l.phase+=dt*5;l.vy+=.16;l.vx*=.996;l.vy*=.997;l.x+=l.vx;l.y+=l.vy;
+  if(l.x<l.r){l.x=l.r;l.vx=Math.abs(l.vx)*.65}if(l.x>worldW-l.r){l.x=worldW-l.r;l.vx=-Math.abs(l.vx)*.65}
+  if(l.y>worldH-l.r){l.y=worldH-l.r;l.vy=-Math.abs(l.vy)*.32;l.vx*=.985}
+  const cx=Math.floor(l.x/cell),cy=Math.floor(l.y/cell),reach=Math.ceil((l.r+8)/cell);
+  for(let yy=-reach;yy<=reach;yy++)for(let xx=-reach;xx<=reach;xx++){
+   const bucket=grid.get((cx+xx)+':'+(cy+yy));if(!bucket)continue;
+   for(const j of bucket){const d=dots[j];if(d.dead)continue;const dx=d.x-l.x,dy=d.y-l.y,rr=d.r+l.r;if(dx*dx+dy*dy<rr*rr){d.heat=Math.min(2,d.heat+dt*.9);l.heat-=dt*.035;if(d.heat>1.5){d.dead=true;l.mass+=d.mass*.35;l.r=Math.sqrt(l.mass)}}}
+  }
  }
  dots=dots.filter(d=>!d.dead);lava=lava.filter(l=>l.age<45&&l.heat>0);
- if(dots.length<Number($('population').value)&&tick%12===0){dots.push(makeDot(rand()*worldW,rand()*worldH*.45))}
+ const target=Number($('population').value);
+ if(dots.length<target&&tick%12===0)dots.push(makeDot(rand()*worldW,rand()*worldH*.45));
  if(tick%240===0&&lava.length<90)erupt(3);
 }
 function glow(x,y,r,color,alpha){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba('+color+','+alpha+')');g.addColorStop(1,'rgba('+color+',0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill()}
