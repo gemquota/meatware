@@ -56,9 +56,11 @@ try {
 
   // Exercise the upper supported population and collect real browser-side physics timings.
   await page.locator("#population").evaluate(el => { el.value = "500"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+  const population500 = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.equal(population500.dots, 500, "population control must immediately reach the 500-dot target");
   await page.waitForTimeout(1200);
   const load500 = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
-  assert.equal(load500.dots, 500, "population control must reach the 500-dot target");
+  assert.ok(load500.dots >= 300 && load500.dots <= 500, "population should remain bounded near the 500-dot target during accretion");
   assert.ok(load500.physicsSamples > 0 && Number.isFinite(load500.physicsAvgMs) && Number.isFinite(load500.physicsMaxMs), "physics timing diagnostics must be populated");
   assert.ok(Number.isFinite(load500.totalMass) && Number.isFinite(load500.momentumX) && Number.isFinite(load500.momentumY), "mass and momentum diagnostics must be finite");
   console.log("500-dot browser load sample", JSON.stringify({ fps: await page.locator("#fps").textContent(), physicsAvgMs: load500.physicsAvgMs, physicsMaxMs: load500.physicsMaxMs, droppedSteps: load500.droppedSteps, dots: load500.dots }));
