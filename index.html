@@ -39,8 +39,8 @@ function crustYAt(x){
 }
 function formObsidian(x=rand()*worldW){
  const width=Math.min(worldW*.32,42+rand()*54),left=clamp(x-width/2,0,Math.max(0,worldW-width)),baseY=lavaSurfaceY(),points=[];
- const edgeHeight=10+rand()*12,basinDepth=2+rand()*5;
- for(let i=0;i<=10;i++){const t=i/10,edge=Math.abs(t-.5)*2;const y=baseY-edgeHeight*(.3+.7*Math.pow(edge,1.65))+basinDepth*(1-edge);points.push({x:left+width*t,y:y+(rand()-.5)*1.8})}
+ const edgeHeight=10+rand()*12;
+ for(let i=0;i<=10;i++){const t=i/10,edge=Math.abs(t-.5)*2;const y=baseY-(4+edgeHeight*Math.pow(edge,1.65));points.push({x:left+width*t,y:y+(rand()-.5)*1.8})}
  const patch={x:left,width,baseY,points,sequence:++obsidianSequence};
  obsidian.push(patch);
  if(firstObsidianTick===null){firstObsidianTick=tick;crustClock=0}
@@ -63,7 +63,7 @@ function updateWater(dt){
   crustClock+=dt;
   while(crustClock>=22){crustClock-=22;formObsidian(rand()*worldW)}
  }
- for(const w of water){if(w.settled)continue;w.age+=dt;w.vy+=.009*gravity;w.vx*=.995;w.vy*=.998;w.x+=w.vx;w.y+=w.vy;
+ for(const w of water){if(w.settled){const left=crustYAt(Math.max(0,w.x-3)),right=crustYAt(Math.min(worldW,w.x+3));if(Number.isFinite(left)&&Number.isFinite(right))w.vx=clamp((w.vx+(right-left)*.008)*.88,-.22,.22);w.x=clamp(w.x+w.vx,w.r,worldW-w.r);const floor=crustYAt(w.x);if(Number.isFinite(floor))w.y=floor-w.r;else w.settled=false;continue}w.age+=dt;w.vy+=.009*gravity;w.vx*=.995;w.vy*=.998;w.x+=w.vx;w.y+=w.vy;
   if(w.x<w.r){w.x=w.r;w.vx=Math.abs(w.vx)*.35}if(w.x>worldW-w.r){w.x=worldW-w.r;w.vx=-Math.abs(w.vx)*.35}
   const floor=crustYAt(w.x);
   if(Number.isFinite(floor)&&w.y+w.r>=floor){
@@ -114,6 +114,7 @@ function drawWater(){
  for(const d of dots){d.age+=dt;d.heat=Math.max(0,d.heat-dt*.035);d.vy+=g;d.vx*=.9995;d.vy*=.9995;d.x+=d.vx;d.y+=d.vy;
   if(d.x<d.r){d.x=d.r;d.vx=Math.abs(d.vx)*.72}if(d.x>worldW-d.r){d.x=worldW-d.r;d.vx=-Math.abs(d.vx)*.72}
   if(d.y<d.r){d.y=d.r;d.vy=Math.abs(d.vy)*.72}if(d.y>worldH-d.r){d.y=worldH-d.r;d.vy=-Math.abs(d.vy)*.58}
+  for(const d of dots)if(d.y+d.r>lavaSurfaceY()){d.heat=Math.min(2,d.heat+dt*.8);if(d.heat>1.2)d.dead=true}
  }
  // Pass 3: rebuild broadphase on integrated positions, then resolve contacts.
  for(let iteration=0;iteration<2;iteration++){
