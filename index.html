@@ -86,19 +86,19 @@ function physics(dt){
 function glow(x,y,r,color,alpha){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba('+color+','+alpha+')');g.addColorStop(1,'rgba('+color+',0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill()}
 function render(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,vw,vh);ctx.fillStyle='#08090d';ctx.fillRect(0,0,vw,vh);
  for(const l of lava){const pulse=1+.08*Math.sin(l.phase);glow(l.x,l.y,l.r*5,'255,85,27',.25);glow(l.x,l.y,l.r*2,'255,164,52',.35);ctx.fillStyle='#ff8b35';ctx.beginPath();ctx.arc(l.x,l.y,l.r*pulse,0,TAU);ctx.fill();ctx.fillStyle='#ffe4a1';ctx.beginPath();ctx.arc(l.x-l.r*.2,l.y-l.r*.25,l.r*.28,0,TAU);ctx.fill()}
- for(const d of dots){const r=d.r;glow(d.x,d.y,r*4,d.heat>.2?'255,135,70':'177,238,213',.13);ctx.fillStyle=d.heat>.2?'#ffd19a':'#d9f2e4';ctx.beginPath();ctx.arc(d.x,d.y,r,0,TAU);ctx.fill()}
+ for(const d of dots){const r=d.r;if(d.heat>.2)glow(d.x,d.y,r*3,'255,135,70',Math.min(.3,d.heat*.12));ctx.fillStyle=d.heat>.2?'#ffd19a':'#d9f2e4';ctx.beginPath();ctx.arc(d.x,d.y,r,0,TAU);ctx.fill()}
  $('count').textContent=dots.length;$('lavaCount').textContent=lava.length;$('ticks').textContent=tick;$('simtime').textContent=fmt(tick/60);$('elapsed').textContent=fmt((performance.now()-startTime)/1000)
 }
 function fmt(sec){sec=Math.max(0,Math.floor(sec));return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')}
 function loop(now){requestAnimationFrame(loop);const elapsed=Math.min(.1,(now-last)/1000||0);last=now;frames++;if(now-fpsAt>=500){fps=frames*1000/Math.max(1,now-fpsAt);frames=0;fpsAt=now;$('fps').textContent=fps.toFixed(0)}if(running){acc+=elapsed*speed;let n=0;while(acc>=FIXED&&n<MAX_STEPS){physics(FIXED);acc-=FIXED;n++}if(n===MAX_STEPS)acc=0}if(now-lastRender>30){render();lastRender=now}}
 $('pause').onclick=()=>{running=!running;$('pause').textContent=running?'PAUSE':'RESUME';$('status').textContent=running?'● LIVE':'Ⅱ PAUSED';$('runState').textContent=running?'● RUNNING':'Ⅱ PAUSED'};
 $('step').onclick=()=>{running=false;physics(FIXED);render();$('pause').textContent='RESUME';$('status').textContent='Ⅱ PAUSED';$('runState').textContent='Ⅱ PAUSED'};
-$('reset').onclick=()=>{seed();running=true;$('pause').textContent='PAUSE';$('status').textContent='● LIVE';$('runState').textContent='● RUNNING'};
+$('reset').onclick=()=>{seed();erupt(14);running=true;$('pause').textContent='PAUSE';$('status').textContent='● LIVE';$('runState').textContent='● RUNNING'};
 $('eruption').onclick=()=>erupt(30);
 $('speed').oninput=e=>{speed=Number(e.target.value);$('speedValue').textContent=speed.toFixed(1)+'×'};
 $('gravity').oninput=e=>{gravity=Number(e.target.value);$('gravityValue').textContent=gravity.toFixed(1)+'×'};
 $('attraction').oninput=e=>{attraction=Number(e.target.value);$('attractionValue').textContent=attraction.toFixed(1)+'×'};
-$('population').oninput=e=>$('populationValue').textContent=e.target.value;
+$('population').oninput=e=>{const target=Number(e.target.value);$('populationValue').textContent=target;if(dots.length>target)dots.length=target;else while(dots.length<target)dots.push(makeDot(rand()*worldW,rand()*worldH*.65));render()};
 $('collapse').onclick=()=>{const d=$('drawer');d.classList.toggle('collapsed');$('collapse').textContent=d.classList.contains('collapsed')?'EXPAND':'MINIMISE'};
 addEventListener('resize',resize);resize();seed();erupt(14);requestAnimationFrame(loop);
 })();
