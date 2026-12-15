@@ -26,7 +26,11 @@ try {
   assert.ok(moving.dots > 0 && moving.lava > 0, "both materials must remain active");
   assert.ok(moving.minX >= 0 && moving.minY >= 0 && moving.maxX <= moving.width && moving.maxY <= moving.height, "moving particles must remain inside the world");
 
-  const lavaBeforeManualEruption = moving.lava;\n  await page.locator("#eruption").click();\n  assert.ok((await page.evaluate(() => window.MeatwarePrimordial.snapshot().lava)) > lavaBeforeManualEruption, "manual eruption must add moving lava blobs");\n\n  await page.locator("#pause").click();
+  const lavaBeforeManualEruption = moving.lava;
+  await page.locator("#eruption").click();
+  assert.ok((await page.evaluate(() => window.MeatwarePrimordial.snapshot().lava)) > lavaBeforeManualEruption, "manual eruption must add moving lava blobs");
+
+  await page.locator("#pause").click();
   const pausedAt = await page.evaluate(() => window.MeatwarePrimordial.snapshot().tick);
   await page.waitForTimeout(350);
   const stillPaused = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
@@ -62,7 +66,9 @@ try {
   const load500 = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
   assert.ok(load500.dots >= 300 && load500.dots <= 500, "population should remain bounded near the 500-dot target during accretion");
   assert.ok(load500.physicsSamples > 0 && Number.isFinite(load500.physicsAvgMs) && Number.isFinite(load500.physicsMaxMs), "physics timing diagnostics must be populated");
-  assert.ok(Number.isFinite(load500.totalMass) && Number.isFinite(load500.momentumX) && Number.isFinite(load500.momentumY), "mass and momentum diagnostics must be finite");\n  assert.ok(load500.physicsAvgMs < 10, "500-dot average physics step should stay below 10ms on the CI reference runner");\n  assert.match((await page.locator("#physicsCost").textContent()).trim(), /^\\d+\\.\\d+ \\/ \\d+\\.\\d+$/, "physics cost should be visible in the HUD");
+  assert.ok(Number.isFinite(load500.totalMass) && Number.isFinite(load500.momentumX) && Number.isFinite(load500.momentumY), "mass and momentum diagnostics must be finite");
+  assert.ok(load500.physicsAvgMs < 10, "500-dot average physics step should stay below 10ms on the CI reference runner");
+  assert.match((await page.locator("#physicsCost").textContent()).trim(), /^\d+\.\d+ \/ \d+\.\d+$/, "physics cost should be visible in the HUD");
   console.log("500-dot browser load sample", JSON.stringify({ fps: await page.locator("#fps").textContent(), physicsAvgMs: load500.physicsAvgMs, physicsMaxMs: load500.physicsMaxMs, droppedSteps: load500.droppedSteps, dots: load500.dots }));
 
   await page.locator("#speed").evaluate(el => { el.value = "2"; el.dispatchEvent(new Event("input", { bubbles: true })); });
