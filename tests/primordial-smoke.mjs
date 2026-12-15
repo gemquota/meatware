@@ -57,6 +57,23 @@ try {
   assert.ok(reset.minX >= 0 && reset.minY >= 0, "reset particles must spawn fully inside the world");
   assert.ok(reset.maxX <= reset.width && reset.maxY <= reset.height, "reset particles must not exceed world bounds");
 
+  // The same seed must recreate the exact initial particle arrangement and a different seed must change it.
+  await page.locator("#seed").fill("123456");
+  await page.locator("#reset").click();
+  const seededA = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.equal(seededA.tick, 0);
+  assert.equal(seededA.dots, 180);
+  assert.equal(seededA.lava, 14);
+  await page.locator("#reset").click();
+  const seededB = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.equal(seededB.stateHash, seededA.stateHash, "reset with the same seed must reproduce identical dot and lava states");
+  await page.locator("#seed").fill("654321");
+  await page.locator("#reset").click();
+  const differentSeed = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.notEqual(differentSeed.stateHash, seededA.stateHash, "a different seed must produce a different initial state");
+  await page.locator("#seed").fill("123456");
+  await page.locator("#reset").click();
+
   // Isolate vertical gravity from pair attraction and verify it accelerates dots downward.
   await page.locator("#attraction").evaluate(el => { el.value = "0"; el.dispatchEvent(new Event("input", { bubbles: true })); });
   await page.locator("#gravity").evaluate(el => { el.value = "0"; el.dispatchEvent(new Event("input", { bubbles: true })); });
