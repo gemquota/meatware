@@ -81,7 +81,7 @@ try {
   // Controlled two-body collision: total mass and linear momentum should be conserved;
   // the inelastic collision must not increase kinetic energy.
   const collisionBefore = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
-    dots: [{ x: 100, y: 100, r: 2, vx: 1, vy: 0 }, { x: 102.5, y: 100, r: 1, vx: 0, vy: 0 }],
+    dots: [{ x: 100, y: 100, r: 2, vx: 1, vy: 0 }, { x: 103.8, y: 100, r: 1, vx: 0, vy: 0 }],
     lava: []
   }));
   assert.equal(collisionBefore.dots, 2);
