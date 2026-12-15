@@ -259,6 +259,6 @@ function abyssalRestore(input){
  camera?.clamp?.();stats();render();
 }
 window.MeatwareAbyssal={snapshot:abyssalSnapshot,load:abyssalRestore,step:()=>{step();render();window.MeatwareStateTimelineInstance?.markDirty()},reset:seedWorld,getClock:()=>({tick,seed,running}),get running(){return running}};
-seedWorld();window.MeatwareAbyssal=window.MeatwareAbyssal||{};if(window.MeatwareStateTimeline){window.MeatwareStateTimelineInstance=window.MeatwareStateTimeline.attach({profile:"abyssal",engine:window.MeatwareAbyssal,isRunning:()=>running,onStatus:s=>{if(s.type==="error")$("state").textContent="AUTOSAVE ERROR";else if(s.type==="restored"){$("state").textContent="Ⅱ RESTORED"}});window.MeatwareStateTimelineInstance.restore().then(restored=>{if(!restored)window.MeatwareStateTimelineInstance.save()})}requestAnimationFrame(loop);
+seedWorld();window.MeatwareAbyssal=window.MeatwareAbyssal||{};if(window.MeatwareStateTimeline){window.MeatwareStateTimelineInstance=window.MeatwareStateTimeline.attach({profile:"abyssal",engine:window.MeatwareAbyssal,isRunning:()=>running,onStatus:s=>{if(s.type==="error")$("state").textContent="AUTOSAVE ERROR";else if(s.type==="restored"){$("state").textContent="Ⅱ RESTORED"}}});window.MeatwareStateTimelineInstance.restore().then(restored=>{if(!restored)window.MeatwareStateTimelineInstance.save()})}requestAnimationFrame(loop);
 })();</script>
 </body></html>
