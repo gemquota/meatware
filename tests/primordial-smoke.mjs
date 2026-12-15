@@ -41,13 +41,13 @@ try {
   assert.equal(reset.lava, 14);
   assert.equal(reset.running, true);
 
-  await page.locator("#speed").fill("2");
+  await page.locator("#speed").evaluate(el => { el.value = "2"; el.dispatchEvent(new Event("input", { bubbles: true })); });
   assert.equal((await page.evaluate(() => window.MeatwarePrimordial.snapshot())).speed, 2);
-  await page.locator("#gravity").fill("0.5");
+  await page.locator("#gravity").evaluate(el => { el.value = "0.5"; el.dispatchEvent(new Event("input", { bubbles: true })); });
   assert.equal((await page.evaluate(() => window.MeatwarePrimordial.snapshot())).gravity, 0.5);
-  await page.locator("#attraction").fill("0");
+  await page.locator("#attraction").evaluate(el => { el.value = "0"; el.dispatchEvent(new Event("input", { bubbles: true })); });
   assert.equal((await page.evaluate(() => window.MeatwarePrimordial.snapshot())).attraction, 0);
-  await page.locator("#population").fill("220");
+  await page.locator("#population").evaluate(el => { el.value = "220"; el.dispatchEvent(new Event("input", { bubbles: true })); });
   assert.equal((await page.locator("#populationValue").textContent()).trim(), "220");
 
   await page.locator("#collapse").click();
