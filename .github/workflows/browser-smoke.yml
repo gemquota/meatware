@@ -1,8 +1,13 @@
 name: Browser verification
 on:
+  pull_request:
+    branches: [main, 'workbench/**']
   push:
     branches: [main]
     paths:
+      - 'index.html'
+      - 'camera.js'
+      - 'workbench-state.js'
       - 'app.js'
       - 'modular.js'
       - 'macrobiome.js'
@@ -25,6 +30,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Syntax validation
         run: |
+          node --check camera.js
+          node --check workbench-state.js
           node --check app.js
           node --check modular.js
           node --check macrobiome.js

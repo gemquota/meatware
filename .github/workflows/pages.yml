@@ -5,6 +5,8 @@ on:
     paths:
       - 'index.html'
       - 'discrete.html'
+      - 'camera.js'
+      - 'workbench-state.js'
       - 'app.js'
       - 'controls.js'
       - 'modular.js'
