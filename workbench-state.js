@@ -4,11 +4,11 @@ function openDb(){return new Promise((resolve,reject)=>{const request=indexedDB.
 function transaction(db,mode,run){return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,mode),store=tx.objectStore(STORE);let result;try{result=run(store)}catch(e){reject(e);return}tx.oncomplete=()=>resolve(result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error("Checkpoint transaction aborted"))})}
 function attach({profile,engine,isRunning=()=>false,onStatus=()=>{},interval=INTERVAL}){
  if(!profile||!engine?.snapshot||!engine?.load)throw new TypeError("A profile and snapshot/load engine are required");
- let dbPromise=null,dirty=true,saving=false,closed=false;
+ let dbPromise=null,dirty=true,saving=false,closed=false,recoveryBlocked=false;
  const db=()=>dbPromise||(dbPromise=openDb());
  const key=suffix=>profile+":"+suffix;
  async function save(){
-  if(closed||saving||(!dirty&&!isRunning()))return false;
+  if(closed||saving||recoveryBlocked||(!dirty&&!isRunning()))return false;
   saving=true;
   try{
    const payload=engine.snapshot();
@@ -27,15 +27,15 @@ function attach({profile,engine,isRunning=()=>false,onStatus=()=>{},interval=INT
   try{
    const database=await db();
    const records=await new Promise((resolve,reject)=>{const tx=database.transaction(STORE,"readonly"),store=tx.objectStore(STORE),out={};for(const slot of ["latest","previous"]){const q=store.get(key(slot));q.onsuccess=()=>{out[slot]=q.result;if(Object.hasOwn(out,"latest")&&Object.hasOwn(out,"previous"))resolve(out)};q.onerror=()=>reject(q.error)}});
-   for(const slot of ["latest","previous"]){const record=records[slot];if(!record)continue;try{const state=JSON.parse(record.payload);engine.load(state);dirty=false;onStatus({type:"restored",profile,slot,savedAt:record.savedAt});return true}catch(error){onStatus({type:"invalid",profile,slot,error})}}
-   return false;
+   for(const slot of ["latest","previous"]){const record=records[slot];if(!record)continue;try{const state=JSON.parse(record.payload);engine.load(state);recoveryBlocked=false;dirty=false;if(slot==="previous"){await transaction(database,"readwrite",store=>{store.put({...record,key:key("latest")});store.put({...record,key:key("previous")})})}onStatus({type:"restored",profile,slot,savedAt:record.savedAt});return true}catch(error){onStatus({type:"invalid",profile,slot,error})}}
+   recoveryBlocked=!!(records.latest||records.previous);if(recoveryBlocked)onStatus({type:"recovery-blocked",profile});return false;
   }catch(error){onStatus({type:"error",profile,error});return false}
  }
  const timer=setInterval(()=>{if(isRunning())save()},interval);
  const onVisibility=()=>{if(document.visibilityState==="hidden"&&dirty)save()};
  const onPageHide=()=>{if(dirty)save()};
  document.addEventListener("visibilitychange",onVisibility);window.addEventListener("pagehide",onPageHide);
- return{markDirty(){dirty=true},save,restore,close(){closed=true;clearInterval(timer);document.removeEventListener("visibilitychange",onVisibility);window.removeEventListener("pagehide",onPageHide)}};
+ return{markDirty(){dirty=true},allowOverwrite(){recoveryBlocked=false;dirty=true},save,restore,close(){closed=true;clearInterval(timer);document.removeEventListener("visibilitychange",onVisibility);window.removeEventListener("pagehide",onPageHide)}};
 }
 window.MeatwareStateTimeline={attach,interval:INTERVAL,module:"Simulation Workbench / State & Timeline"};
 })();
