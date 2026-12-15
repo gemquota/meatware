@@ -88,6 +88,16 @@ try {
   const canvas = await page.locator("#world").boundingBox();
   assert.equal(Math.round(canvas.width), 390);
   assert.equal(Math.round(canvas.height), 844);
+  const highDprPage = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
+  await highDprPage.goto(pathToFileURL(path.resolve("index.html")).href, { waitUntil: "load" });
+  await highDprPage.waitForFunction(() => window.MeatwarePrimordial?.snapshot().tick > 5);
+  const highDpr = await highDprPage.evaluate(() => ({ snapshot: window.MeatwarePrimordial.snapshot(), canvasWidth: document.querySelector("#world").width }));
+  assert.equal(highDpr.snapshot.width, 390);
+  assert.equal(highDpr.snapshot.height, 844);
+  assert.equal(highDpr.canvasWidth, 585, "rendering DPR must be capped at 1.5 to limit mobile fill cost");
+  assert.ok(highDpr.snapshot.minX >= 0 && highDpr.snapshot.maxX <= 390 && highDpr.snapshot.minY >= 0 && highDpr.snapshot.maxY <= 844);
+  await highDprPage.close();
+
   assert.deepEqual(errors, [], "browser must not emit uncaught errors");
   console.log("Primordial browser smoke passed", JSON.stringify({ initial, moving, reset }));
 } finally {
