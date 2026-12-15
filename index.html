@@ -9,7 +9,7 @@ header{position:absolute;z-index:2;top:0;left:0;right:0;padding:14px 16px;displa
 </style></head><body>
 <canvas id="world" aria-label="A two dimensional particle simulation containing dots and lava"></canvas>
 <header><div><div class="eyebrow">MEATWARE / HYDRA RECONSTRUCTION</div><h1>PRIMORDIAL MATTER</h1><div class="sub">DOTS · GRAVITY · ACCRETION · LAVA</div></div><div class="live" id="runState">● RUNNING</div></header>
-<div class="hud"><div class="stat"><b id="fps">0</b><small>FPS</small></div><div class="stat"><b id="count">0</b><small>DOTS</small></div><div class="stat"><b id="ticks">0</b><small>SIM TICKS</small></div><div class="stat"><b id="simtime">00:00</b><small>SIM TIME</small></div><div class="stat"><b id="elapsed">00:00</b><small>CLOCK ELAPSED</small></div><div class="stat"><b id="lavaCount">0</b><small>LAVA BLOBS</small></div></div>
+<div class="hud"><div class="stat"><b id="fps">0</b><small>FPS</small></div><div class="stat"><b id="count">0</b><small>DOTS</small></div><div class="stat"><b id="ticks">0</b><small>SIM TICKS</small></div><div class="stat"><b id="simtime">00:00</b><small>SIM TIME</small></div><div class="stat"><b id="elapsed">00:00</b><small>CLOCK ELAPSED</small></div><div class="stat"><b id="lavaCount">0</b><small>LAVA BLOBS</small></div><div class="stat"><b id="dropped">0</b><small>STEP DROPS</small></div></div>
 <section class="drawer" id="drawer"><div class="head"><span>PHYSICS CONTROLS</span><span class="live" id="status">● LIVE</span><button id="collapse">MINIMISE</button></div><div class="actions"><button class="primary" id="pause">PAUSE</button><button id="step">STEP</button><button id="reset">RESET</button><button id="eruption">ERUPT</button></div>
 <div class="control"><label>SIMULATION SPEED <b id="speedValue">1.0×</b></label><input id="speed" type="range" min="0.1" max="4" step="0.1" value="1"></div>
 <div class="control"><label>DOT POPULATION <b id="populationValue">180</b></label><input id="population" type="range" min="30" max="500" step="10" value="180"></div>
@@ -21,11 +21,11 @@ header{position:absolute;z-index:2;top:0;left:0;right:0;padding:14px 16px;displa
 const canvas=document.getElementById('world'),ctx=canvas.getContext('2d'),$=id=>document.getElementById(id);
 const TAU=Math.PI*2,rand=Math.random,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 let vw=innerWidth,vh=innerHeight,dpr=1,worldW=vw,worldH=vh,scale=1,ox=0,oy=0;
-let dots=[],lava=[],tick=0,running=true,speed=1,gravity=1,attraction=1,last=0,acc=0,startTime=performance.now(),fps=0,frames=0,fpsAt=0,lastRender=0;
+let dots=[],lava=[],tick=0,running=true,speed=1,gravity=1,attraction=1,last=0,acc=0,startTime=performance.now(),fps=0,frames=0,fpsAt=0,lastRender=0,droppedSteps=0;
 const FIXED=1/60,MAX_STEPS=8;
 function resize(){vw=innerWidth;vh=innerHeight;dpr=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.round(vw*dpr);canvas.height=Math.round(vh*dpr);canvas.style.width=vw+'px';canvas.style.height=vh+'px';ctx.setTransform(dpr,0,0,dpr,0,0);worldW=vw;worldH=vh;scale=1;ox=0;oy=0;for(const p of [...dots,...lava]){p.x=clamp(p.x, p.r,worldW-p.r);p.y=clamp(p.y,p.r,worldH-p.r)}}
 function makeDot(x=rand()*worldW,y=rand()*worldH){const r=1.4+rand()*1.8;return{x,y,vx:(rand()-.5)*.45,vy:(rand()-.5)*.25,r,mass:r*r,heat:0,age:0,dead:false}}
-function seed(){dots=[];lava=[];tick=0;for(let i=0;i<180;i++)dots.push(makeDot(rand()*worldW,rand()*worldH*.78));startTime=performance.now();acc=0}
+function seed(){dots=[];lava=[];tick=0;droppedSteps=0;for(let i=0;i<180;i++)dots.push(makeDot(rand()*worldW,rand()*worldH*.78));startTime=performance.now();acc=0}
 function erupt(n=18){for(let i=0;i<n;i++){const r=2+rand()*3.5;lava.push({x:worldW*(.15+rand()*.7),y:worldH+rand()*8,vx:(rand()-.5)*2.2,vy:-2-rand()*4,r,mass:r*r,heat:1,age:0,phase:rand()*TAU})}}
 function physics(dt){
  tick++;
@@ -87,10 +87,10 @@ function glow(x,y,r,color,alpha){const g=ctx.createRadialGradient(x,y,0,x,y,r);g
 function render(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,vw,vh);ctx.fillStyle='#08090d';ctx.fillRect(0,0,vw,vh);
  for(const l of lava){const pulse=1+.08*Math.sin(l.phase);glow(l.x,l.y,l.r*5,'255,85,27',.25);glow(l.x,l.y,l.r*2,'255,164,52',.35);ctx.fillStyle='#ff8b35';ctx.beginPath();ctx.arc(l.x,l.y,l.r*pulse,0,TAU);ctx.fill();ctx.fillStyle='#ffe4a1';ctx.beginPath();ctx.arc(l.x-l.r*.2,l.y-l.r*.25,l.r*.28,0,TAU);ctx.fill()}
  for(const d of dots){const r=d.r;if(d.heat>.2)glow(d.x,d.y,r*3,'255,135,70',Math.min(.3,d.heat*.12));ctx.fillStyle=d.heat>.2?'#ffd19a':'#d9f2e4';ctx.beginPath();ctx.arc(d.x,d.y,r,0,TAU);ctx.fill()}
- $('count').textContent=dots.length;$('lavaCount').textContent=lava.length;$('ticks').textContent=tick;$('simtime').textContent=fmt(tick/60);$('elapsed').textContent=fmt((performance.now()-startTime)/1000)
+ $('count').textContent=dots.length;$('lavaCount').textContent=lava.length;$('ticks').textContent=tick;$('simtime').textContent=fmt(tick/60);$('elapsed').textContent=fmt((performance.now()-startTime)/1000);$('dropped').textContent=droppedSteps
 }
 function fmt(sec){sec=Math.max(0,Math.floor(sec));return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')}
-function loop(now){requestAnimationFrame(loop);const elapsed=Math.min(.1,(now-last)/1000||0);last=now;frames++;if(now-fpsAt>=500){fps=frames*1000/Math.max(1,now-fpsAt);frames=0;fpsAt=now;$('fps').textContent=fps.toFixed(0)}if(running){acc+=elapsed*speed;let n=0;while(acc>=FIXED&&n<MAX_STEPS){physics(FIXED);acc-=FIXED;n++}if(n===MAX_STEPS)acc=0}if(now-lastRender>30){render();lastRender=now}}
+function loop(now){requestAnimationFrame(loop);const elapsed=Math.min(.1,(now-last)/1000||0);last=now;frames++;if(now-fpsAt>=500){fps=frames*1000/Math.max(1,now-fpsAt);frames=0;fpsAt=now;$('fps').textContent=fps.toFixed(0)}if(running){acc+=elapsed*speed;let n=0;while(acc>=FIXED&&n<MAX_STEPS){physics(FIXED);acc-=FIXED;n++}if(n===MAX_STEPS&&acc>=FIXED){droppedSteps++;acc=0}}if(now-lastRender>30){render();lastRender=now}}
 $('pause').onclick=()=>{running=!running;$('pause').textContent=running?'PAUSE':'RESUME';$('status').textContent=running?'● LIVE':'Ⅱ PAUSED';$('runState').textContent=running?'● RUNNING':'Ⅱ PAUSED'};
 $('step').onclick=()=>{running=false;physics(FIXED);render();$('pause').textContent='RESUME';$('status').textContent='Ⅱ PAUSED';$('runState').textContent='Ⅱ PAUSED'};
 $('reset').onclick=()=>{seed();erupt(14);running=true;$('pause').textContent='PAUSE';$('status').textContent='● LIVE';$('runState').textContent='● RUNNING'};
