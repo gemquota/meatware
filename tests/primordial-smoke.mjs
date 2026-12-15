@@ -39,12 +39,21 @@ try {
   await page.locator("#step").click();
   assert.equal(await page.evaluate(() => window.MeatwarePrimordial.snapshot().tick), pausedAt + 1, "single-step must advance exactly one tick");
 
+  await page.locator("#speed").evaluate(el => { el.value = "3"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+  await page.locator("#gravity").evaluate(el => { el.value = "0"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+  await page.locator("#attraction").evaluate(el => { el.value = "2"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+  await page.locator("#population").evaluate(el => { el.value = "400"; el.dispatchEvent(new Event("input", { bubbles: true })); });
   await page.locator("#reset").click();
   const reset = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
   assert.equal(reset.tick, 0);
   assert.equal(reset.dots, 180);
   assert.equal(reset.lava, 14);
   assert.equal(reset.running, true);
+  assert.equal(reset.speed, 1, "reset must restore default simulation speed");
+  assert.equal(reset.gravity, 1, "reset must restore default gravity");
+  assert.equal(reset.attraction, 1, "reset must restore default attraction");
+  assert.equal(reset.droppedSteps, 0, "reset must clear dropped-step telemetry");
+  assert.equal(await page.locator("#population").inputValue(), "180", "reset must restore default population");
   assert.ok(reset.minX >= 0 && reset.minY >= 0, "reset particles must spawn fully inside the world");
   assert.ok(reset.maxX <= reset.width && reset.maxY <= reset.height, "reset particles must not exceed world bounds");
 
