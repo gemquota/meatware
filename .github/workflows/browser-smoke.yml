@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
     paths:
+      - 'index.html'
+      - 'camera.js'
+      - 'workbench-state.js'
       - 'app.js'
       - 'modular.js'
       - 'macrobiome.js'
