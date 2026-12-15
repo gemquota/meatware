@@ -30,6 +30,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Syntax validation
         run: |
+          node --check camera.js
+          node --check workbench-state.js
           node --check app.js
           node --check modular.js
           node --check macrobiome.js
