@@ -3,7 +3,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function create({canvas,getSize,getWorld,onTap,controls=true}){
  const state={x:0,y:0,zoom:1,minZoom:.7,maxZoom:1};
  const size=()=>{const v=getSize(),w=getWorld();return{vw:v.width,vh:v.height,ww:w.width,wh:w.height}};
- const zoomLimit=()=>{const{vw,vh,ww,wh}=size();return Math.max(state.minZoom,Math.min(8,Math.max(vw/ww,vh/wh)))};
+ const zoomLimit=()=>{const{vw,vh,ww,wh}=size();return Math.max(1,Math.min(8,Math.max(ww/Math.max(1,vw),wh/Math.max(1,vh))))};
  const clampView=()=>{const{vw,vh,ww,wh}=size();state.maxZoom=zoomLimit();state.zoom=clamp(state.zoom,state.minZoom,state.maxZoom);const maxX=Math.max(0,(ww-vw/state.zoom)/2),maxY=Math.max(0,(wh-vh/state.zoom)/2);state.x=clamp(state.x,-maxX,maxX);state.y=clamp(state.y,-maxY,maxY)};
  const local=e=>{const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
  const screenToWorld=(sx,sy)=>{const{vw,vh}=size();return{x:vw/2+state.x+(sx-vw/2)/state.zoom,y:vh/2+state.y+(sy-vh/2)/state.zoom}};
