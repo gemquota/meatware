@@ -178,7 +178,7 @@ function updateMaterialCycle(rate=1){
  for(const d of dots){if(d.dead)continue;d.age+=rate;d.phase+=.04*rate;
   if(d.jetTicks>0){d.vy-=d.jetStrength*.055*rate;d.vx+=Math.sin(d.jetAngle)*d.jetStrength*.018*rate;d.jetTicks=Math.max(0,d.jetTicks-rate)}
   else if(rand()<d.genes.jetChance*rate){d.jetTicks=5+Math.floor(rand()*7);jetEvents++;d.jetStrength=d.genes.jetPower*Math.pow(Math.max(1,d.r),.42);d.jetAngle=(rand()-.5)*(1-d.genes.jetFocus)*.75}
-  if(!d.submerged){d.vy=Math.min(1.4,d.vy+.0028*(1-d.genes.buoyancy*.82)*rate);d.vx*=Math.pow(.999,rate);d.x=clamp(d.x+d.vx*rate,2,w-2);d.y+=d.vy*rate;
+  if(!d.submerged){const massFall=1+Math.log1p(d.mass)*.22;d.vy=Math.min(1.35+Math.sqrt(d.mass)*.12,d.vy+.0028*(1-d.genes.buoyancy*.82)*massFall*rate);d.vx*=Math.pow(.999,rate);d.x=clamp(d.x+d.vx*rate,2,w-2);d.y+=d.vy*rate;
    if(d.y>=lowerTop&&d.y<waterline()){const depth=clamp((d.y-lowerTop)/condenseDepth,0,1),chance=.001+.019*depth;if(rand()<chance*rate){raindrops.push({x:d.x,y:d.y,vx:d.vx*.25,vy:.45+rand()*.25,size:1.5+Math.sqrt(d.mass)*.8,volume:d.mass});d.condensed=true;continue}}
    if(d.y>=waterline()){d.submerged=true;d.vy=.12+rand()*.08}if(d.age>7200&&!d.submerged){bioMatter[terrainIndex(d.x)]+=d.mass*.45;d.dead=true}
   }else{d.vy=Math.min(1.1,d.vy+.0015*rate);d.y+=d.vy*rate;d.x=clamp(d.x+d.vx*.15*rate,2,w-2);if(d.y>=ground(d.x)-1||d.age>9000){bioMatter[terrainIndex(d.x)]+=d.mass*.55;d.dead=true}}
