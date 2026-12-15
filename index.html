@@ -95,6 +95,7 @@ $('pause').onclick=()=>{running=!running;$('pause').textContent=running?'PAUSE':
 $('step').onclick=()=>{running=false;physics(FIXED);render();$('pause').textContent='RESUME';$('status').textContent='Ⅱ PAUSED';$('runState').textContent='Ⅱ PAUSED'};
 $('reset').onclick=()=>{seed();erupt(14);running=true;$('pause').textContent='PAUSE';$('status').textContent='● LIVE';$('runState').textContent='● RUNNING';render()};
 $('eruption').onclick=()=>erupt(30);
+$('seed').oninput=e=>{$('seedValue').textContent=String((Number(e.target.value)>>>0)||1)};
 $('speed').oninput=e=>{speed=Number(e.target.value);$('speedValue').textContent=speed.toFixed(1)+'×'};
 $('gravity').oninput=e=>{gravity=Number(e.target.value);$('gravityValue').textContent=gravity.toFixed(1)+'×'};
 $('attraction').oninput=e=>{attraction=Number(e.target.value);$('attractionValue').textContent=attraction.toFixed(1)+'×'};
