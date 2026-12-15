@@ -193,7 +193,7 @@ function updateMaterialCycle(rate=1){
   if(ready&&p.cooldown<=0&&p.pressure>.77&&lavaFlows.length<320){const x=clamp((p.index+.18+rand()*.64)/pressureCells.length*w,4,w-4),y=ground(x)-2,burst=4+Math.floor(rand()*5);
    for(let k=0;k<burst&&lavaFlows.length<320;k++){const side=rand()<.5?-1:1;lavaFlows.push({x:x+(rand()-.5)*8,y,vx:side*(.12+rand()*.42),vy:-(.42+rand()*.62),mass:.55+rand()*1.1,age:0,contactTicks:0,mode:"air",phase:rand()*TAU})}
    p.cooldown=520+rand()*680;p.ventBias=-.16;eruptionCount++;
-  }else p.ventBias+=(rand()-.5)*.0008*rate;
+  }else p.ventBias=clamp(p.ventBias+(rand()-.5)*.0008*rate,-.24,.2);
  }
  for(const f of lavaFlows){f.age+=rate;f.phase+=.05*rate;
   if(f.mode==="air"){f.vy+=.012*rate;f.x=clamp(f.x+f.vx*rate,2,w-2);f.y+=f.vy*rate;if(f.y>=ground(f.x)-2){f.y=ground(f.x)-1;f.mode="flow";f.vy=0}}
