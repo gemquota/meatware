@@ -40,6 +40,8 @@ try {
   assert.equal(reset.dots, 180);
   assert.equal(reset.lava, 14);
   assert.equal(reset.running, true);
+  assert.ok(reset.minX >= 0 && reset.minY >= 0, "reset particles must spawn fully inside the world");
+  assert.ok(reset.maxX <= reset.width && reset.maxY <= reset.height, "reset particles must not exceed world bounds");
 
   await page.locator("#speed").evaluate(el => { el.value = "2"; el.dispatchEvent(new Event("input", { bubbles: true })); });
   assert.equal((await page.evaluate(() => window.MeatwarePrimordial.snapshot())).speed, 2);
