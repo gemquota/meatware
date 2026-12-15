@@ -44,6 +44,25 @@ try {
   assert.ok(reset.minX >= 0 && reset.minY >= 0, "reset particles must spawn fully inside the world");
   assert.ok(reset.maxX <= reset.width && reset.maxY <= reset.height, "reset particles must not exceed world bounds");
 
+  // Isolate vertical gravity from pair attraction and verify it accelerates dots downward.
+  await page.locator("#attraction").evaluate(el => { el.value = "0"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+  await page.locator("#gravity").evaluate(el => { el.value = "0"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+  await page.waitForTimeout(300);
+  const zeroGravity = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  await page.locator("#gravity").evaluate(el => { el.value = "3"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+  await page.waitForTimeout(350);
+  const downwardGravity = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.ok(downwardGravity.meanVy > zeroGravity.meanVy + 0.08, "positive gravity must accelerate dots downward");
+
+  // Exercise the upper supported population and collect real browser-side physics timings.
+  await page.locator("#population").evaluate(el => { el.value = "500"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+  await page.waitForTimeout(1200);
+  const load500 = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.equal(load500.dots, 500, "population control must reach the 500-dot target");
+  assert.ok(load500.physicsSamples > 0 && Number.isFinite(load500.physicsAvgMs) && Number.isFinite(load500.physicsMaxMs), "physics timing diagnostics must be populated");
+  assert.ok(Number.isFinite(load500.totalMass) && Number.isFinite(load500.momentumX) && Number.isFinite(load500.momentumY), "mass and momentum diagnostics must be finite");
+  console.log("500-dot browser load sample", JSON.stringify({ fps: await page.locator("#fps").textContent(), physicsAvgMs: load500.physicsAvgMs, physicsMaxMs: load500.physicsMaxMs, droppedSteps: load500.droppedSteps, dots: load500.dots }));
+
   await page.locator("#speed").evaluate(el => { el.value = "2"; el.dispatchEvent(new Event("input", { bubbles: true })); });
   assert.equal((await page.evaluate(() => window.MeatwarePrimordial.snapshot())).speed, 2);
   await page.locator("#gravity").evaluate(el => { el.value = "0.5"; el.dispatchEvent(new Event("input", { bubbles: true })); });
