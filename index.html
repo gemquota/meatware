@@ -60,7 +60,7 @@ function physics(dt){
   }
  }
  dots=dots.filter(d=>!d.dead);
- const g=.42*gravity;
+ const g=.018*gravity;
  for(const d of dots){
   d.age+=dt;d.heat=Math.max(0,d.heat-dt*.035);d.vy+=g;d.vx*=.9995;d.vy*=.9995;d.x+=d.vx;d.y+=d.vy;
   if(d.x<d.r){d.x=d.r;d.vx=Math.abs(d.vx)*.72}if(d.x>worldW-d.r){d.x=worldW-d.r;d.vx=-Math.abs(d.vx)*.72}
@@ -69,7 +69,7 @@ function physics(dt){
  // Lava uses its own broadphase against dots rather than an all-pairs scan.
  grid=buildGrid(dots);
  for(const l of lava){
-  l.age+=dt;l.phase+=dt*5;l.vy+=.16;l.vx*=.996;l.vy*=.997;l.x+=l.vx;l.y+=l.vy;
+  l.age+=dt;l.phase+=dt*5;l.vy+=.035;l.vx*=.996;l.vy*=.997;l.x+=l.vx;l.y+=l.vy;
   if(l.x<l.r){l.x=l.r;l.vx=Math.abs(l.vx)*.65}if(l.x>worldW-l.r){l.x=worldW-l.r;l.vx=-Math.abs(l.vx)*.65}
   if(l.y>worldH-l.r){l.y=worldH-l.r;l.vy=-Math.abs(l.vy)*.32;l.vx*=.985}
   const cx=Math.floor(l.x/cell),cy=Math.floor(l.y/cell),reach=Math.ceil((l.r+8)/cell);
@@ -93,7 +93,7 @@ function fmt(sec){sec=Math.max(0,Math.floor(sec));return String(Math.floor(sec/6
 function loop(now){requestAnimationFrame(loop);const elapsed=Math.min(.1,(now-last)/1000||0);last=now;frames++;if(now-fpsAt>=500){fps=frames*1000/Math.max(1,now-fpsAt);frames=0;fpsAt=now;$('fps').textContent=fps.toFixed(0)}if(running){acc+=elapsed*speed;let n=0;while(acc>=FIXED&&n<MAX_STEPS){physics(FIXED);acc-=FIXED;n++}if(n===MAX_STEPS&&acc>=FIXED){droppedSteps++;acc=0}}if(now-lastRender>30){render();lastRender=now}}
 $('pause').onclick=()=>{running=!running;$('pause').textContent=running?'PAUSE':'RESUME';$('status').textContent=running?'● LIVE':'Ⅱ PAUSED';$('runState').textContent=running?'● RUNNING':'Ⅱ PAUSED'};
 $('step').onclick=()=>{running=false;physics(FIXED);render();$('pause').textContent='RESUME';$('status').textContent='Ⅱ PAUSED';$('runState').textContent='Ⅱ PAUSED'};
-$('reset').onclick=()=>{seed();erupt(14);running=true;$('pause').textContent='PAUSE';$('status').textContent='● LIVE';$('runState').textContent='● RUNNING'};
+$('reset').onclick=()=>{seed();erupt(14);running=true;$('pause').textContent='PAUSE';$('status').textContent='● LIVE';$('runState').textContent='● RUNNING';render()};
 $('eruption').onclick=()=>erupt(30);
 $('speed').oninput=e=>{speed=Number(e.target.value);$('speedValue').textContent=speed.toFixed(1)+'×'};
 $('gravity').oninput=e=>{gravity=Number(e.target.value);$('gravityValue').textContent=gravity.toFixed(1)+'×'};
