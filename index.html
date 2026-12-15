@@ -16,7 +16,7 @@ header{position:absolute;z-index:2;top:0;left:0;right:0;padding:14px 16px;displa
 <div class="control"><label>DOT POPULATION <b id="populationValue">180</b></label><input id="population" type="range" min="30" max="500" step="10" value="180"></div>
 <div class="control"><label>MUTUAL ATTRACTION <b id="attractionValue">1.0×</b></label><input id="attraction" type="range" min="0" max="3" step="0.1" value="1"></div>
 <div class="control"><label>DOWNWARD GRAVITY <b id="gravityValue">1.0×</b></label><input id="gravity" type="range" min="0" max="3" step="0.1" value="1"></div>
-<div class="note">LIGHT PARTICLES RIDE WIND + THERMALS. GROWING CLUSTERS SINK UNLESS THEY SPEND ENERGY ON EVOLVED AIR JETS. UNLOCKS ARE EARNED THROUGH ACCRETION.</div></section>
+<div class="note">EVOLUTION LADDER: 10 JET LIFT · 20 THREE-WAY VECTORING · 30 BIOMATTER FEEDING · 45 THERMAL SENSING · 60 EFFICIENT PULSING · 80 WIND STEERING · 110 GLIDING · 150 OVERDRIVE BURSTS · 200 THERMAL ENERGY HARVESTING. GENES ALTER THRUST, COOLDOWN, EFFICIENCY, STEERING AND SENSITIVITY; MERGING BLENDS THEM.</div></section>
 <script>
 (()=>{'use strict';
 const canvas=document.getElementById('world'),ctx=canvas.getContext('2d'),$=id=>document.getElementById(id);
@@ -51,13 +51,19 @@ function physics(dt){
  for(const d of dots){d.age+=dt;d.heat=Math.max(0,d.heat-dt*.035);d.jetCooldown=Math.max(0,d.jetCooldown-dt);d.energy=Math.min(1.5,d.energy+dt*(.012+d.heat*.004));
   const windX=Math.sin(d.y*.009+time*.73)*.018+Math.sin(d.x*.004-time*.31)*.012,windY=Math.cos(d.x*.006+time*.47)*.006;
   let thermal=0;for(const l of lava){const dx=d.x-l.x,dy=d.y-l.y,rr=90+l.r*5;if(dx*dx+dy*dy<rr*rr)thermal=Math.max(thermal,Math.exp(-(dx*dx+dy*dy)/(rr*rr)))}
-  const buoyancy=(.010+thermal*.026)/Math.sqrt(Math.max(1,d.units));
-  d.vx+=windX;d.vy+=g-buoyancy+windY;d.vx*=.997;d.vy*=.997;
+  const gliding=d.units>=110,windSense=d.units>=80,thermalSense=d.units>=45;
+  const buoyancy=(.010+thermal*(thermalSense?(.026*d.genes.sensing):.014))/Math.sqrt(Math.max(1,d.units))*(gliding?1.28:1);
+  d.vx+=windX*(windSense?1.65:1);d.vy+=g-buoyancy+windY;d.vx*=gliding?.9992:.997;d.vy*=gliding?.998:.997;
   const tier=d.units>=20?2:d.units>=10?1:0;
   if(tier>0&&d.jetCooldown<=0&&d.energy>.08&&(d.vy>.12||d.y>worldH*.78)){
-   const power=(.012+Math.log2(d.units+1)*.004)*d.genes.thrust,aim=tier>=2?clamp(-d.vx*d.genes.steering,-.48,.48):0;
-   d.vx+=Math.sin(aim)*power;d.vy-=Math.cos(aim)*power;d.energy-=power*(.9/d.genes.efficiency);d.jetCooldown=d.genes.cooldown*(1+Math.sqrt(d.units)*.055);d.jets++;totalJetBursts++;d.lastJet=aim;
+   const overdrive=d.units>=150&&d.energy>.72&&d.vy>.2?1.55:1;
+   const power=(.012+Math.log2(d.units+1)*.004)*d.genes.thrust*overdrive;
+   const aim=tier>=2?clamp(-d.vx*d.genes.steering*(windSense?1.35:1),-.48,.48):0;
+   d.vx+=Math.sin(aim)*power;d.vy-=Math.cos(aim)*power;d.energy-=power*(.9/d.genes.efficiency)*(overdrive>1?1.3:1);
+   d.jetCooldown=d.genes.cooldown*(1+Math.sqrt(d.units)*.055)*(d.units>=60?.78:1)*(overdrive>1?1.25:1);
+   d.jets++;totalJetBursts++;d.lastJet=aim;
   }
+  if(d.units>=200&&thermalSense&&thermal>.25&&d.vy<.05)d.energy=Math.min(1.5,d.energy+.002);
   d.x+=d.vx;d.y+=d.vy;
   if(d.x<d.r){d.x=d.r;d.vx=Math.abs(d.vx)*.72}if(d.x>worldW-d.r){d.x=worldW-d.r;d.vx=-Math.abs(d.vx)*.72}
   if(d.y<d.r){d.y=d.r;d.vy=Math.abs(d.vy)*.72}if(d.y>worldH-d.r){d.y=worldH-d.r;d.vy=-Math.abs(d.vy)*.58}
