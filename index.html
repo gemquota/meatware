@@ -44,7 +44,7 @@ function physics(dt){
   }
  }
  // Pass 2: integrate gravity and velocity.
- const g=.018*gravity;
+ const g=.006*gravity;
  for(const d of dots){d.age+=dt;d.heat=Math.max(0,d.heat-dt*.035);d.vy+=g;d.vx*=.9995;d.vy*=.9995;d.x+=d.vx;d.y+=d.vy;
   if(d.x<d.r){d.x=d.r;d.vx=Math.abs(d.vx)*.72}if(d.x>worldW-d.r){d.x=worldW-d.r;d.vx=-Math.abs(d.vx)*.72}
   if(d.y<d.r){d.y=d.r;d.vy=Math.abs(d.vy)*.72}if(d.y>worldH-d.r){d.y=worldH-d.r;d.vy=-Math.abs(d.vy)*.58}
@@ -65,6 +65,8 @@ function physics(dt){
   }
   dots=dots.filter(d=>!d.dead);
  }
+ // Contact correction can nudge particles through a wall; enforce bounds again before lava queries.
+ for(const d of dots){if(d.x<d.r){d.x=d.r;d.vx=Math.abs(d.vx)*.72}if(d.x>worldW-d.r){d.x=worldW-d.r;d.vx=-Math.abs(d.vx)*.72}if(d.y<d.r){d.y=d.r;d.vy=Math.abs(d.vy)*.72}if(d.y>worldH-d.r){d.y=worldH-d.r;d.vy=-Math.abs(d.vy)*.58}}
  maxRadius=0;for(const d of dots)maxRadius=Math.max(maxRadius,d.r);grid=buildGrid(dots);
  // Lava contact uses the same broadphase and accounts for accreted dot radii.
  for(const l of lava){l.age+=dt;l.phase+=dt*5;l.vy+=.035;l.vx*=.996;l.vy*=.997;l.x+=l.vx;l.y+=l.vy;
