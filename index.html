@@ -274,7 +274,7 @@ function abyssalRestore(input){
  if(s.version<3){for(const a of fauna){a.r*=.5;a.y=waterline()+clamp(a.y/Math.max(1,terrainBase),.08,.92)*(ground(a.x)-waterline())}for(const p of flora){p.y=ground(p.x);p.scale*=.5}for(const f of food){f.y=ground(f.x)-3}makeFeatures();makeUnderground();populateDeepLife()}else{deepCaves=nextDeepCaves;deepLife=nextDeepLife;caveTunnels=nextCaveTunnels;burrows=nextBurrows}running=false;acc=0;last=0;$("pause").textContent="RESUME";$("state").textContent="Ⅱ RESTORED";
  camera?.clamp?.();stats();render();
 }
-window.MeatwareAbyssal={snapshot:abyssalSnapshot,load:abyssalRestore,step:()=>{step();render();window.MeatwareStateTimelineInstance?.markDirty()},reset:seedWorld,getClock:()=>({tick,seed,running}),get running(){return running}};
+window.MeatwareAbyssal={snapshot:abyssalSnapshot,load:abyssalRestore,step:()=>{step();render();window.MeatwareStateTimelineInstance?.markDirty()},reset:seedWorld,getClock:()=>({tick,seed,running}),getWorldInfo:()=>({width:w,height:h,viewportWidth:vw,viewportHeight:vh,waterline:waterline(),seafloor:terrainBase,caves:deepCaves.length,permanentTunnels:caveTunnels.length,temporaryTunnels:burrows.length,undergroundCreatures:deepLife.length,aspectRatio:w/h}),get running(){return running}};
 seedWorld();window.MeatwareAbyssal=window.MeatwareAbyssal||{};if(window.MeatwareStateTimeline){window.MeatwareStateTimelineInstance=window.MeatwareStateTimeline.attach({profile:"abyssal",engine:window.MeatwareAbyssal,isRunning:()=>running,onStatus:s=>{if(s.type==="error")$("state").textContent="AUTOSAVE ERROR";else if(s.type==="restored"){$("state").textContent="Ⅱ RESTORED"}}});window.MeatwareStateTimelineInstance.restore()}requestAnimationFrame(loop);
 })();</script>
 </body></html>
