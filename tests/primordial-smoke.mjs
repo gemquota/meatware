@@ -74,7 +74,36 @@ try {
   await page.locator("#seed").fill("123456");
   await page.locator("#reset").click();
 
+  // Controlled two-body collision: total mass and linear momentum should be conserved;
+  // the inelastic collision must not increase kinetic energy.
+  const collisionBefore = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    dots: [{ x: 100, y: 100, r: 2, vx: 1, vy: 0 }, { x: 102.5, y: 100, r: 1, vx: 0, vy: 0 }],
+    lava: []
+  }));
+  assert.equal(collisionBefore.dots, 2);
+  assert.equal(collisionBefore.totalMass, 5);
+  assert.equal(collisionBefore.momentumX, 4);
+  assert.equal(collisionBefore.kineticEnergy, 2);
+  await page.locator("#step").click();
+  const collisionAfter = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.equal(collisionAfter.dots, 2, "separating post-impact bodies must not merge");
+  assert.ok(Math.abs(collisionAfter.totalMass - collisionBefore.totalMass) < 1e-9, "collision must conserve total dot mass");
+  assert.ok(Math.abs(collisionAfter.momentumX - collisionBefore.momentumX) < 0.01, "isolated collision must conserve horizontal momentum within integration damping tolerance");
+  assert.ok(collisionAfter.kineticEnergy < collisionBefore.kineticEnergy, "inelastic collision must dissipate, not create, kinetic energy");
+
+  // A low-speed overlap should accrete into one body without losing mass or momentum.
+  const mergeBefore = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    dots: [{ x: 100, y: 120, r: 2, vx: 0.2, vy: 0 }, { x: 102, y: 120, r: 2, vx: -0.2, vy: 0 }],
+    lava: []
+  }));
+  await page.locator("#step").click();
+  const mergeAfter = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.equal(mergeAfter.dots, 1, "slow overlapping bodies should accrete");
+  assert.ok(Math.abs(mergeAfter.totalMass - mergeBefore.totalMass) < 1e-9, "accretion must conserve total dot mass");
+  assert.ok(Math.abs(mergeAfter.momentumX - mergeBefore.momentumX) < 0.01, "mass-weighted accretion must conserve horizontal momentum");
+
   // Isolate vertical gravity from pair attraction and verify it accelerates dots downward.
+
   await page.locator("#attraction").evaluate(el => { el.value = "0"; el.dispatchEvent(new Event("input", { bubbles: true })); });
   await page.locator("#gravity").evaluate(el => { el.value = "0"; el.dispatchEvent(new Event("input", { bubbles: true })); });
   await page.waitForTimeout(300);
