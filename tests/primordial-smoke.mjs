@@ -102,6 +102,8 @@ try {
   assert.ok(Math.abs(mergeAfter.totalMass - mergeBefore.totalMass) < 1e-9, "accretion must conserve total dot mass");
   assert.ok(Math.abs(mergeAfter.momentumX - mergeBefore.momentumX) < 0.01, "mass-weighted accretion must conserve horizontal momentum");
 
+  await page.locator("#pause").click(); // Resume after controlled fixture steps.
+
   // Isolate vertical gravity from pair attraction and verify it accelerates dots downward.
 
   await page.locator("#attraction").evaluate(el => { el.value = "0"; el.dispatchEvent(new Event("input", { bubbles: true })); });
