@@ -43,7 +43,7 @@ try{
  const abyss=await browser.newPage({viewport:{width:960,height:720}});
  const abyssErrors=[];abyss.on("pageerror",e=>abyssErrors.push(e.message));
  await abyss.goto("http://127.0.0.1:4173/index.html",{waitUntil:"networkidle"});
- await abyss.waitForFunction(()=>!!window.MeatwareCameraModule&&!!window.MeatwareCamera?.state&&!!window.MeatwareDiagnostics&&!!document.querySelector("#meatware-camera-controls"));
+ await abyss.waitForTimeout(500);const abyssReady=await abyss.evaluate(()=>({cameraModule:!!window.MeatwareCameraModule,camera:!!window.MeatwareCamera?.state,diagnostics:!!window.MeatwareDiagnostics,controls:!!document.querySelector("#meatware-camera-controls")}));if(!Object.values(abyssReady).every(Boolean))throw new Error("Abyssal startup incomplete: "+JSON.stringify({abyssReady,errors:abyssErrors}));
  const cameraCheck=await abyss.evaluate(()=>{
   const c=window.MeatwareCamera.state,p=c.worldToScreen(311,247),q=c.screenToWorld(p.x,p.y),roundTrip=Math.hypot(q.x-311,q.y-247);
   const controls=document.querySelectorAll("#meatware-camera-controls button").length;
