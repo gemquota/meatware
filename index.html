@@ -34,7 +34,7 @@ function erupt(n=18){for(let i=0;i<n;i++){const r=2+rand()*3.5;lava.push({x:worl
 function lavaSurfaceY(){return worldH-lavaDepth-lavaRise}
 function crustYAt(x){
  let best=Infinity;
- for(const p of obsidian){if(x<p.x||x>p.x+p.width)continue;const q=(x-p.x)/p.width*(p.points.length-1),i=Math.min(p.points.length-2,Math.floor(q)),f=q-i;const y=p.points[i].y+(p.points[i+1].y-p.points[i].y)*f;if(y<best)best=y}
+ for(const p of obsidian){if(x<p.x||x>p.x+p.width)continue;const q=(x-p.x)/p.width*(p.points.length-1),i=Math.min(p.points.length-2,Math.floor(q)),f=q-i;const y=p.points[i].y+(p.points[i+1].y-p.points[i].y)*f;if(y<best&&y<lavaSurfaceY())best=y}
  return best
 }
 function formObsidian(x=rand()*worldW){
@@ -52,7 +52,7 @@ function condenseOne(){
  for(let i=0;i<dots.length;i++)if(dots[i].y<ceiling)candidates.push(i);
  if(!candidates.length)return false;
  const index=candidates[Math.floor(rand()*candidates.length)],nucleus=dots[index];dots.splice(index,1);
- water.push({x:nucleus.x,y:nucleus.y,vx:nucleus.vx*.25,vy:nucleus.vy*.25,r:1.8,mass:5.832,age:0,settled:false});
+ water.push({x:nucleus.x,y:nucleus.y,vx:nucleus.vx*.25,vy:nucleus.vy*.25,r:2.8,mass:21.952,age:0,settled:false});
  return true
 }
 function updateWater(dt){
