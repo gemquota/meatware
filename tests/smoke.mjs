@@ -61,6 +61,8 @@ try{
  if(overlap.initial.population<75||overlap.initial.contacts!==0||overlap.after.contacts!==0||overlap.initial.maxPenetration>.12||overlap.after.maxPenetration>.12)throw new Error("Articulated fauna separation regression: "+JSON.stringify(overlap));
  const abyssalState=await abyss.evaluate(async()=>{const api=window.MeatwareAbyssal,timeline=window.MeatwareStateTimelineInstance;api.step();const saved=JSON.parse(api.snapshot()),savedTick=saved.tick,savedFauna=saved.fauna.length;await timeline.save();api.step();await timeline.restore();const after=JSON.parse(api.snapshot());return{savedTick,restoredTick:after.tick,savedFauna,restoredFauna:after.fauna.length,paused:api.getClock().running===false}});
  if(abyssalState.savedTick!==abyssalState.restoredTick||abyssalState.savedFauna!==abyssalState.restoredFauna||!abyssalState.paused)throw new Error("Abyssal IndexedDB autosave/restore failed: "+JSON.stringify(abyssalState));
+ const abyssalStep=await abyss.evaluate(()=>{const before=window.MeatwareAbyssal.getClock().tick;document.getElementById("step").click();return{before,after:window.MeatwareAbyssal.getClock().tick,paused:window.MeatwareAbyssal.getClock().running===false}});
+ if(abyssalStep.after!==abyssalStep.before+1||!abyssalStep.paused)throw new Error("Abyssal single-step control failed: "+JSON.stringify(abyssalStep));
  if(abyssErrors.length)throw new Error("Abyssal Garden browser errors: "+abyssErrors.join("; "));
  console.log("Abyssal Garden passed: Workbench camera transforms, no-rotation contract, controls and articulated overlap audit "+JSON.stringify(overlap));
 
