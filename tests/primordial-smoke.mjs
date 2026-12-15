@@ -67,18 +67,25 @@ try {
   const downwardGravity = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
   assert.ok(downwardGravity.meanVy > zeroGravity.meanVy + 0.08, "positive gravity must accelerate dots downward");
 
-  // Exercise the upper supported population and collect real browser-side physics timings.
-  await page.locator("#population").evaluate(el => { el.value = "500"; el.dispatchEvent(new Event("input", { bubbles: true })); });
-  const population500 = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
-  assert.equal(population500.dots, 500, "population control must immediately reach the 500-dot target");
-  await page.waitForTimeout(1200);
-  const load500 = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
-  assert.ok(load500.dots >= 300 && load500.dots <= 500, "population should remain bounded near the 500-dot target during accretion");
-  assert.ok(load500.physicsSamples > 0 && Number.isFinite(load500.physicsAvgMs) && Number.isFinite(load500.physicsMaxMs), "physics timing diagnostics must be populated");
-  assert.ok(Number.isFinite(load500.totalMass) && Number.isFinite(load500.momentumX) && Number.isFinite(load500.momentumY), "mass and momentum diagnostics must be finite");
-  assert.ok(load500.physicsAvgMs < 10, "500-dot average physics step should stay below 10ms on the CI reference runner");
-  assert.match((await page.locator("#physicsCost").textContent()).trim(), /^\d+\.\d+ \/ \d+\.\d+$/, "physics cost should be visible in the HUD");
-  console.log("500-dot browser load sample", JSON.stringify({ fps: await page.locator("#fps").textContent(), physicsAvgMs: load500.physicsAvgMs, physicsMaxMs: load500.physicsMaxMs, droppedSteps: load500.droppedSteps, dots: load500.dots }));
+  // Run a repeatable population sweep, resetting telemetry between each load point.
+  const benchmark = [];
+  let load500;
+  for (const target of [180, 300, 500]) {
+    await page.locator("#reset").click();
+    await page.locator("#population").evaluate((el, value) => { el.value = String(value); el.dispatchEvent(new Event("input", { bubbles: true })); }, target);
+    const immediate = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+    assert.equal(immediate.dots, target, "population control must immediately reach each benchmark target");
+    await page.waitForTimeout(target === 180 ? 700 : 1000);
+    const sample = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+    assert.ok(sample.dots >= target * 0.6 && sample.dots <= target, "population should remain bounded near the selected target during accretion");
+    assert.ok(sample.physicsSamples > 0 && Number.isFinite(sample.physicsAvgMs) && Number.isFinite(sample.physicsMaxMs), "physics timing diagnostics must be populated");
+    assert.ok(Number.isFinite(sample.totalMass) && Number.isFinite(sample.momentumX) && Number.isFinite(sample.momentumY), "mass and momentum diagnostics must be finite");
+    assert.ok(sample.physicsAvgMs < 10, "average physics step should stay below 10ms on the CI reference runner");
+    benchmark.push({ target, dots: sample.dots, fps: await page.locator("#fps").textContent(), physicsAvgMs: sample.physicsAvgMs, physicsMaxMs: sample.physicsMaxMs, droppedSteps: sample.droppedSteps });
+    if (target === 500) load500 = sample;
+  }
+  assert.match((await page.locator("#physicsCost").textContent()).trim(), /^\\d+\\.\\d+ \\/ \\d+\\.\\d+$/, "physics cost should be visible in the HUD");
+  console.log("Population benchmark sweep", JSON.stringify(benchmark));
 
   await page.locator("#speed").evaluate(el => { el.value = "2"; el.dispatchEvent(new Event("input", { bubbles: true })); });
   assert.equal((await page.evaluate(() => window.MeatwarePrimordial.snapshot())).speed, 2);
