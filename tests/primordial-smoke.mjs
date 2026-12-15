@@ -57,6 +57,33 @@ try {
   assert.ok(reset.minX >= 0 && reset.minY >= 0, "reset particles must spawn fully inside the world");
   assert.ok(reset.maxX <= reset.width && reset.maxY <= reset.height, "reset particles must not exceed world bounds");
 
+  assert.ok(Math.abs(reset.lavaDepthFraction - 0.05) < 1e-9, "initial lava pool must occupy exactly five percent of world height");
+  assert.equal(reset.obsidianCount, 0, "reset must clear all obsidian formations");
+  assert.equal(reset.waterDroplets, 0, "reset must clear all condensed water");
+
+  // The first obsidian patch starts a fixed-rate lava rise; later patches must form at higher elevations.
+  const firstCrust = await page.evaluate(() => window.MeatwarePrimordial.formObsidian(145));
+  assert.ok(firstCrust && firstCrust.points.length >= 8, "obsidian should form an irregular basin profile");
+  await page.waitForTimeout(1400);
+  const risingLava = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.ok(risingLava.lavaRise > 0.1, "lava should begin rising at a fixed rate after first obsidian forms");
+  const secondCrust = await page.evaluate(() => window.MeatwarePrimordial.formObsidian(280));
+  assert.ok(secondCrust.baseY < firstCrust.baseY, "later obsidian must form at a higher elevation as lava rises");
+
+  const beforeCondensation = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  const condensed = await page.evaluate(() => ({ created: window.MeatwarePrimordial.condenseOne(), state: window.MeatwarePrimordial.snapshot() }));
+  assert.equal(condensed.created, true, "grey detritus should act as a condensation nucleus");
+  assert.equal(condensed.state.waterDroplets, beforeCondensation.waterDroplets + 1, "condensation should create a distinct water droplet");
+  assert.equal(condensed.state.detritusDots, beforeCondensation.detritusDots - 1, "condensed detritus nucleus should become part of the droplet");
+
+  // A droplet falling into the centre of an obsidian basin must settle instead of passing through it.
+  await page.evaluate(p => window.MeatwarePrimordial.addWaterFixture({ x: p.points[5].x, y: p.points[5].y - 80, r: 2, mass: 8 }), secondCrust);
+  await page.waitForTimeout(2800);
+  const pooledWater = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.ok(pooledWater.settledWater >= 1, "water should settle and accumulate in obsidian gullies");
+
+  await page.locator("#reset").click();
+
   // The same seed must recreate the exact initial particle arrangement and a different seed must change it.
   await page.locator("#seed").fill("123456");
   await page.locator("#reset").click();
