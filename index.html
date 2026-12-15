@@ -150,8 +150,9 @@ function physics(dt){
 }
 function glow(x,y,r,color,alpha){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba('+color+','+alpha+')');g.addColorStop(1,'rgba('+color+',0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill()}
 function render(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,vw,vh);ctx.fillStyle='#08090d';ctx.fillRect(0,0,vw,vh);
+ drawLavaPool();
  for(const l of lava){const pulse=1+.08*Math.sin(l.phase);glow(l.x,l.y,l.r*5,'255,85,27',.25);glow(l.x,l.y,l.r*2,'255,164,52',.35);ctx.fillStyle='#ff8b35';ctx.beginPath();ctx.arc(l.x,l.y,l.r*pulse,0,TAU);ctx.fill();ctx.fillStyle='#ffe4a1';ctx.beginPath();ctx.arc(l.x-l.r*.2,l.y-l.r*.25,l.r*.28,0,TAU);ctx.fill()}
- drawLavaPool();drawObsidian();drawWater();
+ drawObsidian();drawWater();
  for(const d of dots){const r=d.r;if(d.heat>.2)glow(d.x,d.y,r*3,'255,135,70',Math.min(.3,d.heat*.12));ctx.fillStyle=d.heat>.2?'#ffd19a':'#858d96';ctx.beginPath();ctx.arc(d.x,d.y,r,0,TAU);ctx.fill()}
  $('count').textContent=dots.length;$('lavaCount').textContent=lava.length;$('obsidianCount').textContent=obsidian.length;$('waterCount').textContent=water.length;$('lavaLevel').textContent=((lavaDepth+lavaRise)/worldH*100).toFixed(1)+'%';$('ticks').textContent=tick;$('simtime').textContent=fmt(tick/60);$('elapsed').textContent=fmt((performance.now()-startTime)/1000);$('dropped').textContent=droppedSteps;$('physicsCost').textContent=(physicsSamples?physicsTotalMs/physicsSamples:0).toFixed(1)+' / '+physicsMaxMs.toFixed(1)
 }
