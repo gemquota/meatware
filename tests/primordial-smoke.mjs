@@ -270,7 +270,7 @@ try {
   // Mineral fragments transfer their horizontal momentum into an aggregate on contact.
   const mineralImpactSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
     isolated: true,
-    dots: [{ x: 100, y: 100, r: 2, vx: 0.1, vy: 0 }],
+    dots: [{ x: 100, y: 100, r: 2, vx: 0, vy: 0 }],
     mineralDust: [{ x: 100, y: 100, r: 0.8, mass: 0.4, vx: 0.5, vy: 0 }],
     lava: []
   }));
