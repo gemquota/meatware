@@ -58,8 +58,8 @@ This is the execution record for the dots-and-lava branch. An increment is a dis
 ## Verification boundary
 
 - The changes are on `aerial-aggregate-evolution` and PR #18.
-- Rust validation has passed on multiple recent commits.
-- Chromium browser verification is being run against the updated branch; failures found during the batch are being corrected before the branch is called green.
+- Rust validation and Chromium browser verification both passed on the latest branch head (`10930f4`).
+- Earlier failing runs exposed and helped fix a thermal-state ordering bug, incorrect isolated-fixture drag, and momentum transfer gaps; the latest full browser smoke is green.
 - No Moto g57 hardware benchmark has been run.
 - PR #18 remains draft, open, unmerged and undeployed.
 - The energy ledger tracks usable/chemical energy and recorded jet work; it is not a complete thermodynamic solver.
