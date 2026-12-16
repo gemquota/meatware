@@ -253,6 +253,29 @@ try {
   assert.ok(Math.abs(pooledWater.waterEnergy - 2) < 1e-9, "water coalescence must conserve stored energy");
   assert.ok(Math.abs(pooledWater.trackedMatterMass - poolSource.trackedMatterMass) < 1e-9, "water pooling must conserve total matter");
 
+  // Small detritus is advected more strongly than a massive aggregate in the same air field.
+  await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: false, geothermalEnergy: 0,
+    dots: [
+      { x: 100, y: 400, r: 2, units: 1, vx: 0, vy: 0 },
+      { x: 300, y: 400, r: 20, units: 100, vx: 0, vy: 0 }
+    ],
+    lava: []
+  }));
+  await page.locator("#step").click();
+  const windResponse = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.ok(Math.abs(windResponse.dotVelocities[0].x) > Math.abs(windResponse.dotVelocities[1].x) * 3, "low-mass particles should respond more strongly to atmospheric wind");
+
+  // Thermal plumes create upward acceleration above hot lava.
+  await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: false, geothermalEnergy: 0,
+    dots: [{ x: 100, y: 100, r: 2, units: 1, vx: 0, vy: 0 }],
+    lava: [{ x: 100, y: 200, r: 20, mass: 400, heat: 1, vx: 0, vy: 0 }]
+  }));
+  await page.locator("#step").click();
+  const plume = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.ok(plume.meanVy < -0.01, "hot lava should drive upward thermal-plume acceleration");
+
   // Droplets can coalesce while airborne, not only after reaching the ground.
   const airborneWaterSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
     isolated: true, dots: [], lava: [],
