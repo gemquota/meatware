@@ -307,6 +307,29 @@ try {
   assert.equal(airborneWater.waterPositions[0].settled, false, "airborne coalescence must not mark the merged droplet settled");
   assert.ok(Math.abs(airborneWater.waterMass - airborneWaterSource.waterMass) < 1e-9, "airborne coalescence must conserve water mass");
 
+  // Wind transports loose mineral grains, allowing sediment to circulate through the air.
+  await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: false, dots: [], lava: [],
+    mineralDust: [{ x: 100, y: 400, r: 0.8, mass: 0.4, vx: 0, vy: 0 }]
+  }));
+  await page.locator("#step").click();
+  const airborneMineral = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.ok(Math.abs(airborneMineral.mineralDustPositions[0].vx) > 0.0001, "mineral grains should respond to atmospheric wind");
+
+  // Colliding mineral grains merge while preserving mass and horizontal momentum.
+  const mineralPoolSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true, dots: [], lava: [],
+    mineralDust: [
+      { x: 100, y: 100, r: 0.8, mass: 0.4, vx: 0.5, vy: 0 },
+      { x: 101, y: 100, r: 0.8, mass: 0.4, vx: -0.1, vy: 0 }
+    ]
+  }));
+  await page.locator("#step").click();
+  const mineralPool = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.equal(mineralPool.mineralDustPositions.length, 1, "colliding mineral grains should aggregate");
+  assert.ok(Math.abs(mineralPool.mineralDustMass - mineralPoolSource.mineralDustMass) < 1e-9, "mineral aggregation must conserve mass");
+  assert.ok(Math.abs(mineralPool.mineralMomentumX - mineralPoolSource.mineralMomentumX) < 1e-9, "mineral aggregation must conserve horizontal momentum");
+
   // Mineral fragments transfer their horizontal momentum into an aggregate on contact.
   const mineralImpactSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
     isolated: true,
