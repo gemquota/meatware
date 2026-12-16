@@ -207,6 +207,22 @@ try {
   assert.ok(Math.abs(decomposed.trackedMatterMass - decaySource.trackedMatterMass) < 1e-9, "decomposition must conserve matter");
   assert.ok(Math.abs(decomposed.trackedEnergy - decaySource.trackedEnergy) < 1e-9, "decomposition must conserve chemical energy");
 
+  // Settled water pools merge with mass-weighted velocity and additive stored energy.
+  const poolSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true, dots: [],
+    water: [
+      { x: 100, y: 100, vx: 0.4, vy: 0.1, r: 2, mass: 4, energy: 1.2, age: 12, settled: true },
+      { x: 103, y: 100, vx: -0.2, vy: -0.1, r: 2, mass: 4, energy: 0.8, age: 8, settled: true }
+    ],
+    lava: []
+  }));
+  await page.locator("#step").click();
+  const pooledWater = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.equal(pooledWater.water, 1, "touching settled droplets should coalesce");
+  assert.ok(Math.abs(pooledWater.waterMass - 8) < 1e-9, "water coalescence must conserve liquid mass");
+  assert.ok(Math.abs(pooledWater.waterEnergy - 2) < 1e-9, "water coalescence must conserve stored energy");
+  assert.ok(Math.abs(pooledWater.trackedMatterMass - poolSource.trackedMatterMass) < 1e-9, "water pooling must conserve total matter");
+
   const waterEvapSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
     isolated: true, dots: [],
     water: [{ x: 100, y: 100, r: 2, mass: 4, energy: 1.5, age: 899.99, settled: true }],
