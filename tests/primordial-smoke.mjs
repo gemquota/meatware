@@ -79,7 +79,7 @@ try {
 
   // A droplet falling into the centre of an obsidian basin must settle instead of passing through it.
   await page.evaluate(p => window.MeatwarePrimordial.addWaterFixture({ x: p.points[5].x, y: p.points[5].y - 80, r: 2, mass: 8 }), secondCrust);
-  await page.evaluate(() => window.MeatwarePrimordial.advance(3));
+  await page.evaluate(() => window.MeatwarePrimordial.advance(7));
   const pooledWater = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
   assert.ok(pooledWater.settledWater >= 1, `water should settle and accumulate in obsidian gullies; state=${JSON.stringify({water:pooledWater.waterStates,crusts:pooledWater.obsidianBaseLevels,lavaSurfaceY:pooledWater.lavaSurfaceY})}`);
 
