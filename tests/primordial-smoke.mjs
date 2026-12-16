@@ -134,6 +134,30 @@ try {
   assert.equal(organicTransfer.dots, 0, "organic conversion should consume its detritus source");
   assert.ok(Math.abs(organicTransfer.biomatterMass - (organicSource.totalMass + 1)) < 1e-9, "organic conversion must conserve transferred particle mass");
 
+  // Hot lava contact transfers the full destroyed particle mass into the lava pool.
+  const lavaImpactSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true,
+    dots: [{ x: 100, y: 100, r: 2, vx: 0, vy: 0, heat: 1.5 }],
+    lava: [{ x: 100, y: 100, r: 5, mass: 25, heat: 1, vx: 0, vy: 0 }]
+  }));
+  await page.locator("#step").click();
+  const lavaImpact = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.equal(lavaImpact.dots, 0, "overheated detritus should be absorbed by lava");
+  assert.ok(Math.abs(lavaImpact.lavaBlobMass - 29) < 1e-9, "lava must absorb all particle mass, not an arbitrary fraction");
+  assert.ok(Math.abs(lavaImpact.trackedMatterMass - lavaImpactSource.trackedMatterMass) < 1e-9, "lava impact must conserve tracked matter");
+
+  // Expired lava blobs return their remaining mass to the finite magma reservoir.
+  const lavaExpirySource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true,
+    dots: [],
+    lava: [{ x: 100, y: 100, r: 5, mass: 25, heat: 1, age: 45, vx: 0, vy: 0 }]
+  }));
+  await page.locator("#step").click();
+  const lavaExpiry = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.equal(lavaExpiry.lava, 0, "expired lava blobs should leave the active pool");
+  assert.ok(Math.abs(lavaExpiry.magmaMass - 25) < 1e-9, "expired lava must return to magma");
+  assert.ok(Math.abs(lavaExpiry.trackedMatterMass - lavaExpirySource.trackedMatterMass) < 1e-9, "lava expiry must conserve tracked matter");
+
   // The first crust event consumes finite magma and starts the lava rise.
   const magmaSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
     isolated: true, lavaHeat: 0.98, crustTimer: 1.4, lavaSurface: 802, magmaMass: 100,
