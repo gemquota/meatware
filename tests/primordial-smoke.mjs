@@ -168,6 +168,16 @@ try {
   assert.ok(Math.abs(lavaExpiry.magmaMass - 25) < 1e-9, "expired lava must return to magma");
   assert.ok(Math.abs(lavaExpiry.trackedMatterMass - lavaExpirySource.trackedMatterMass) < 1e-9, "lava expiry must conserve tracked matter");
 
+  const tinyLavaSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: false, magmaMass: 10,
+    lava: [{ x: 100, y: 500, r: Math.sqrt(0.03), mass: 0.03, heat: 1, vx: 0, vy: 0 }]
+  }));
+  await page.locator("#step").click();
+  const tinyLava = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.equal(tinyLava.lava, 0, "sub-threshold lava remnants should leave the active pool");
+  assert.ok(Math.abs(tinyLava.magmaMass + tinyLava.vapourMass - tinyLavaSource.magmaMass - tinyLavaSource.lavaBlobMass) < 1e-9, "tiny lava remnants must return to magma after evaporation");
+  assert.ok(Math.abs(tinyLava.trackedMatterMass - tinyLavaSource.trackedMatterMass) < 1e-9, "sub-threshold lava cleanup must conserve matter");
+
   // Reaction jets convert stored energy into dissipated work rather than creating thrust for free.
   const jetSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
     isolated: false, geothermalEnergy: 0, dots: [{ x: 100, y: 800, r: 2, units: 10, energy: 1.2, jetCooldown: 0 }], lava: []
