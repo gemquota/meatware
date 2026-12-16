@@ -221,6 +221,22 @@ try {
   assert.ok(Math.abs(humidity.moistureByDot[0] - humidity.moistureByDot[1]) < 1e-12, "equivalent particles must receive equal vapour shares");
   assert.ok(Math.abs(humidity.moistureMass + humidity.vapourMass - humiditySource.moistureMass - humiditySource.vapourMass) < 1e-9, "vapour uptake must conserve atmospheric water mass");
 
+  // Surface runoff follows a lower-elevation channel rather than climbing the crust.
+  const runoffSource = await page.evaluate(() => {
+    const profile = Array(40).fill(700);
+    profile[11] = 720;
+    return window.MeatwarePrimordial.loadFixture({
+      isolated: true, dots: [], lava: [],
+      obsidianProfile: profile,
+      water: [{ x: 120, y: 698, vx: 0, vy: 0, r: 2, mass: 4, energy: 0.2, age: 4, settled: true }]
+    });
+  });
+  await page.locator("#step").click();
+  const runoff = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.ok(runoff.waterPositions[0].x > 120, "settled water should flow toward the lower adjacent terrain cell");
+  assert.equal(runoff.waterPositions[0].settled, false, "runoff should leave its former pool while moving downslope");
+  assert.ok(Math.abs(runoff.waterMass - runoffSource.waterMass) < 1e-9, "runoff must conserve water mass");
+
   // Settled water pools merge with mass-weighted velocity and additive stored energy.
   const poolSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
     isolated: true, dots: [],
