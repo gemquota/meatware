@@ -105,10 +105,10 @@ function physics(dt){
  }
  // Organic matter is transformed from existing detritus at warm, wet mineral surfaces.
  // Particle mass moves into the food pool; this does not create matter from nothing.
- if(lavaRiseStarted&&organicTimer>=1.5&&biomatter.length<18){organicTimer=0;for(const d of dots){if(d.dead||d.y<worldH*.68||d.moisture<.8||d.heat>.9)continue;const surface=obsidianProfile[clamp(Math.floor(d.x/12),0,obsidianProfile.length-1)];if(surface>worldH+30||Math.abs(d.y-surface)>36)continue;const mass=d.mass;biomatter.push({x:d.x,y:d.y,vx:d.vx*.25,vy:-.08-rand()*.12,r:Math.sqrt(mass),mass,energy:Math.min(.35,mass*.025),age:0});d.dead=true;break}}
+ if(lavaRiseStarted&&organicTimer>=1.5&&biomatter.length<18){organicTimer=0;for(const d of dots){if(d.dead||d.y<worldH*.68||d.moisture<.8||d.heat>.9)continue;const surface=obsidianProfile[clamp(Math.floor(d.x/12),0,obsidianProfile.length-1)];if(surface>worldH+30||Math.abs(d.y-surface)>36)continue;const mass=d.mass+(d.moisture||0);biomatter.push({x:d.x,y:d.y,vx:d.vx*.25,vy:-.08-rand()*.12,r:Math.sqrt(mass),mass,energy:Math.min(.35,mass*.025),age:0});d.dead=true;break}}
  for(const food of biomatter){food.age+=dt;food.x+=food.vx+Math.sin(time+food.y*.02)*.08;food.y+=food.vy;food.vy+=.0005}
  for(const d of dots){if(d.units<30)continue;for(const food of biomatter){if(food.dead)continue;const dx=d.x-food.x,dy=d.y-food.y;if(dx*dx+dy*dy<(d.r+food.r+3)**2){food.dead=true;d.energy=Math.min(1.5,d.energy+food.energy);d.mass+=food.mass||food.r*food.r;d.r=Math.sqrt(d.mass);d.units+=Math.max(1,Math.floor((food.mass||1)/2))}}}
- biomatter=biomatter.filter(f=>!f.dead&&f.age<90&&f.y<worldH+10);
+ for(const f of biomatter){if(!f.dead&&f.age>=90){const d=makeDot(f.x,clamp(f.y,0,worldH));d.mass=f.mass;d.r=Math.sqrt(d.mass);d.vx=f.vx;d.vy=f.vy;d.units=Math.max(1,Math.floor(d.mass/2));dots.push(d);f.dead=true}}biomatter=biomatter.filter(f=>!f.dead);
  // Grey detritus acts as condensation nuclei in the cold upper atmosphere.
  if(lavaRiseStarted){for(const d of dots){if(!d.dead&&(d.moisture||0)>=1.2&&water.length<120){const mass=d.mass+(d.moisture||0);water.push({x:d.x,y:d.y,vx:d.vx*.18,vy:Math.max(0,d.vy*.15),r:Math.sqrt(mass)*1.2,mass,age:0,settled:false});d.dead=true}}}
  // Condensed water falls slowly and collects on the irregular obsidian profile.
@@ -119,8 +119,8 @@ function physics(dt){
  for(const m of mineralDust){m.age+=dt;m.vy+=.0018;m.x+=m.vx;m.y+=m.vy;const wi=clamp(Math.floor(m.x/12),0,obsidianProfile.length-1),floor=obsidianProfile[wi]<worldH+30?obsidianProfile[wi]:worldH-2;let absorbed=false;for(const d of dots){const dx=d.x-m.x,dy=d.y-m.y;if(dx*dx+dy*dy<(d.r+m.r)**2){d.mass+=m.mass;d.r=Math.sqrt(d.mass);absorbed=true;break}}if(absorbed)m.dead=true;else if(m.y+m.r>=floor){obsidianProfile[wi]=Math.max(worldH*.55,obsidianProfile[wi]-1);obsidianMass+=m.mass;m.dead=true}}
  mineralDust=mineralDust.filter(m=>!m.dead&&m.age<120);
  for(let i=0;i<water.length;i++){const a=water[i];if(a.dead)continue;for(let j=i+1;j<water.length;j++){const b=water[j];if(b.dead||!a.settled||!b.settled)continue;const dx=b.x-a.x,dy=b.y-a.y,rr=a.r+b.r+1;if(dx*dx+dy*dy<rr*rr){const mass=a.mass+b.mass;a.x=(a.x*a.mass+b.x*b.mass)/mass;a.y=Math.max(a.y,b.y);a.mass=mass;a.r=Math.sqrt(mass)*1.15;b.dead=true}}}
- water=water.filter(w=>!w.dead&&w.age<900);
- dots=dots.filter(d=>!d.dead);lava=lava.filter(l=>l.age<45&&l.heat>0);
+ for(const w of water){if(!w.dead&&w.age>=900){vapourMass+=w.mass;w.dead=true}}water=water.filter(w=>!w.dead);
+ dots=dots.filter(d=>!d.dead);for(const l of lava){if(l.age>=45||l.heat<=0){magmaMass+=l.mass||0;l.dead=true}}lava=lava.filter(l=>!l.dead&&l.mass>.01);
  fixtureIsolated=false;
  if(tick%240===0&&lava.length<90)erupt(3);
 }
