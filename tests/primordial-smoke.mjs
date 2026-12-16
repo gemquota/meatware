@@ -352,6 +352,16 @@ try {
   const condensationMomentum = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
   assert.ok(Math.abs(condensationMomentum.waterMomentumX - condensationMomentumSource.momentumX) < 0.01, "condensation must carry horizontal momentum into water");
 
+  // Organic matter and moving water exchange drag without inventing horizontal momentum.
+  const organicDragSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true, dots: [], lava: [],
+    biomatter: [{ x: 100, y: 100, r: 2, mass: 4, energy: 0.4, vx: 0.5, vy: 0, age: 1 }],
+    water: [{ x: 100, y: 100, r: 2, mass: 4, energy: 0.8, vx: 0, vy: 0, age: 1, settled: true }]
+  }));
+  await page.locator("#step").click();
+  const organicDrag = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.ok(Math.abs(organicDrag.biomatterMomentumX + organicDrag.waterMomentumX - organicDragSource.biomatterMomentumX - organicDragSource.waterMomentumX) < 1e-8, "organic-water drag must conserve shared horizontal momentum");
+
   // Organic motes hydrate from nearby droplets without duplicating matter or stored energy.
   const hydrationSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
     isolated: true, dots: [], lava: [],
