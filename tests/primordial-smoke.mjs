@@ -78,6 +78,8 @@ try {
   assert.equal(condensed.state.detritusDots, beforeCondensation.detritusDots - 1, "condensed detritus nucleus should become part of the droplet");
 
   // A droplet falling into the centre of an obsidian basin must settle instead of passing through it.
+  const basinFloor = await page.evaluate(p => window.MeatwarePrimordial.crustYAt(p.points[5].x), secondCrust);
+  assert.ok(Number.isFinite(basinFloor), `basin centre must have a collision surface; floor=${basinFloor}`);
   await page.evaluate(p => window.MeatwarePrimordial.addWaterFixture({ x: p.points[5].x, y: p.points[5].y - 80, r: 2, mass: 8 }), secondCrust);
   await page.evaluate(() => window.MeatwarePrimordial.advance(7));
   const pooledWater = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
