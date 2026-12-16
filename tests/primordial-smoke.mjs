@@ -302,6 +302,21 @@ try {
   assert.ok(Math.abs(pooledWater.waterMomentumY - poolSource.waterMomentumY) < 1e-9, "water coalescence must conserve vertical momentum");
   assert.ok(Math.abs(pooledWater.trackedMatterMass - poolSource.trackedMatterMass) < 1e-9, "water pooling must conserve total matter");
 
+  // Secondary ecology pools must collide with world edges instead of escaping the canvas.
+  const edgeSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true, dots: [], lava: [],
+    water: [{ x: 1, y: 100, r: 2, mass: 4, vx: -5, vy: 0 }],
+    biomatter: [{ x: 1, y: 120, r: 2, mass: 4, vx: -5, vy: 0, energy: 0.2 }],
+    mineralDust: [{ x: 1, y: 140, r: 1, mass: 1, vx: -5, vy: 0 }]
+  }));
+  await page.locator("#step").click();
+  const edgeState = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.ok(edgeState.poolPositions.water[0].x >= 2, "water must remain inside the left world boundary");
+  assert.ok(edgeState.poolPositions.biomatter[0].x >= 2, "organic matter must remain inside the left world boundary");
+  assert.ok(edgeState.poolPositions.mineralDust[0].x >= 1, "mineral dust must remain inside the left world boundary");
+  assert.ok(Math.abs(edgeState.trackedMatterMass - edgeSource.trackedMatterMass) < 1e-9, "world-edge collisions must conserve matter");
+  assert.ok(Math.abs(edgeState.trackedEnergy - edgeSource.trackedEnergy) < 1e-9, "world-edge collisions must conserve energy");
+
   // The lower atmosphere is denser than the upper atmosphere.
   await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
     isolated: false, geothermalEnergy: 0,
