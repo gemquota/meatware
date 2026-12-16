@@ -123,6 +123,7 @@ try {
   const waterTransfer = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
   assert.equal(waterTransfer.dots, 0, "condensed detritus should leave the particle pool");
   assert.ok(Math.abs(waterTransfer.waterMass - (waterSource.totalMass + 1.3)) < 1e-9, "condensation must transfer particle mass without losing it");
+  assert.ok(Math.abs(waterTransfer.trackedEnergy - waterSource.trackedEnergy) < 1e-9, "condensation must transfer stored energy into water");
 
   // Organic conversion must also transfer, not duplicate, the source particle mass.
   const organicSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
@@ -134,6 +135,7 @@ try {
   const organicTransfer = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
   assert.equal(organicTransfer.dots, 0, "organic conversion should consume its detritus source");
   assert.ok(Math.abs(organicTransfer.biomatterMass - (organicSource.totalMass + 1)) < 1e-9, "organic conversion must conserve transferred particle mass");
+  assert.ok(Math.abs(organicTransfer.trackedEnergy - organicSource.trackedEnergy) < 1e-9, "organic conversion must transfer stored energy into food");
 
   // Hot lava contact transfers the full destroyed particle mass into the lava pool.
   const lavaImpactSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
@@ -146,6 +148,7 @@ try {
   assert.equal(lavaImpact.dots, 0, "overheated detritus should be absorbed by lava");
   assert.ok(Math.abs(lavaImpact.lavaBlobMass - 29) < 1e-9, "lava must absorb all particle mass, not an arbitrary fraction");
   assert.ok(Math.abs(lavaImpact.trackedMatterMass - lavaImpactSource.trackedMatterMass) < 1e-9, "lava impact must conserve tracked matter");
+  assert.ok(Math.abs(lavaImpact.trackedEnergy - lavaImpactSource.trackedEnergy) < 1e-9, "lava impact must transfer particle energy into the thermal pool");
 
   // Expired lava blobs return their remaining mass to the finite magma reservoir.
   const lavaExpirySource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
@@ -158,6 +161,42 @@ try {
   assert.equal(lavaExpiry.lava, 0, "expired lava blobs should leave the active pool");
   assert.ok(Math.abs(lavaExpiry.magmaMass - 25) < 1e-9, "expired lava must return to magma");
   assert.ok(Math.abs(lavaExpiry.trackedMatterMass - lavaExpirySource.trackedMatterMass) < 1e-9, "lava expiry must conserve tracked matter");
+
+  // Feeding and decomposition must preserve the chemical energy stored in organic matter.
+  const foodSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true,
+    dots: [{ x: 100, y: 100, r: 2, units: 30, energy: 0.5 }],
+    biomatter: [{ x: 100, y: 100, r: Math.sqrt(3), mass: 3, energy: 1.2, vx: 0, vy: 0 }],
+    lava: []
+  }));
+  await page.locator("#step").click();
+  const foodConsumed = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.equal(foodConsumed.biomatter, 0, "feeding should remove consumed organic matter");
+  assert.ok(Math.abs(foodConsumed.trackedEnergy - foodSource.trackedEnergy) < 1e-9, "feeding must transfer, not create, stored energy");
+
+  const decaySource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true, dots: [],
+    biomatter: [{ x: 100, y: 100, r: Math.sqrt(3), mass: 3, energy: 1.2, age: 89.99, vx: 0, vy: 0 }],
+    lava: []
+  }));
+  await page.locator("#step").click();
+  const decomposed = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.equal(decomposed.biomatter, 0, "expired organic matter should decompose");
+  assert.equal(decomposed.dots, 1, "decomposition should return matter to the detritus pool");
+  assert.ok(Math.abs(decomposed.trackedMatterMass - decaySource.trackedMatterMass) < 1e-9, "decomposition must conserve matter");
+  assert.ok(Math.abs(decomposed.trackedEnergy - decaySource.trackedEnergy) < 1e-9, "decomposition must conserve chemical energy");
+
+  const waterEvapSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true, dots: [],
+    water: [{ x: 100, y: 100, r: 2, mass: 4, energy: 1.5, age: 899.99, settled: true }],
+    lava: []
+  }));
+  await page.locator("#step").click();
+  const waterEvap = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.equal(waterEvap.water, 0, "expired droplets should leave the liquid pool");
+  assert.ok(Math.abs(waterEvap.vapourMass - 4) < 1e-9, "evaporated water should return to atmospheric vapour");
+  assert.ok(Math.abs(waterEvap.trackedMatterMass - waterEvapSource.trackedMatterMass) < 1e-9, "evaporation must conserve matter");
+  assert.ok(Math.abs(waterEvap.trackedEnergy - waterEvapSource.trackedEnergy) < 1e-9, "evaporation must preserve latent energy");
 
   // The first crust event consumes finite magma and starts the lava rise.
   const magmaSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
