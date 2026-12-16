@@ -173,6 +173,12 @@ try {
 
   await page.locator("#pause").click(); // Resume after controlled fixture steps.
 
+  // Reload a live particle after the conversion fixtures so gravity is tested on a non-empty population.
+  await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    dots: [{ x: 100, y: 100, r: 2, vx: 0, vy: 0 }], lava: []
+  }));
+  await page.locator("#pause").click();
+
   // Isolate vertical gravity from pair attraction and verify it accelerates dots downward.
 
   await page.locator("#attraction").evaluate(el => { el.value = "0"; el.dispatchEvent(new Event("input", { bubbles: true })); });
