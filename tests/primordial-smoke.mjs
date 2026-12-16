@@ -257,6 +257,19 @@ try {
   assert.ok(Math.abs(pooledWater.waterMomentumY - poolSource.waterMomentumY) < 1e-9, "water coalescence must conserve vertical momentum");
   assert.ok(Math.abs(pooledWater.trackedMatterMass - poolSource.trackedMatterMass) < 1e-9, "water pooling must conserve total matter");
 
+  // The lower atmosphere is denser than the upper atmosphere.
+  await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: false, geothermalEnergy: 0,
+    dots: [
+      { x: 100, y: 100, r: 2, units: 1, vx: 0, vy: 0 },
+      { x: 300, y: 700, r: 2, units: 1, vx: 0, vy: 0 }
+    ],
+    lava: []
+  }));
+  await page.locator("#step").click();
+  const densityProfile = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.ok(densityProfile.airDensityByDot[0] > densityProfile.airDensityByDot[1], "air density should decrease with altitude");
+
   // Small detritus is advected more strongly than a massive aggregate in the same air field.
   await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
     isolated: false, geothermalEnergy: 0,
