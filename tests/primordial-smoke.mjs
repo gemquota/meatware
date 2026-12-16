@@ -378,6 +378,7 @@ try {
   }));
   await page.locator("#step").click();
   const organicDrag = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  console.log("Organic-water momentum diagnostics", JSON.stringify({ before: { organic: organicDragSource.biomatterMomentumX, water: organicDragSource.waterMomentumX }, after: { organic: organicDrag.biomatterMomentumX, water: organicDrag.waterMomentumX } }));
   assert.ok(Math.abs(organicDrag.biomatterMomentumX + organicDrag.waterMomentumX - organicDragSource.biomatterMomentumX - organicDragSource.waterMomentumX) < 1e-8, "organic-water drag must conserve shared horizontal momentum");
 
   // Organic motes hydrate from nearby droplets without duplicating matter or stored energy.
