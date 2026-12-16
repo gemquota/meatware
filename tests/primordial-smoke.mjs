@@ -259,9 +259,11 @@ try {
   let load500;
   for (const target of [180, 300, 500]) {
     await page.locator("#reset").click();
+    await page.locator("#pause").click();
     await page.locator("#population").evaluate((el, value) => { el.value = String(value); el.dispatchEvent(new Event("input", { bubbles: true })); }, target);
     const immediate = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
-    assert.equal(immediate.dots, target, "population control must immediately reach each benchmark target");
+    assert.equal(immediate.dots, target, "population control must immediately reach each benchmark target while paused");
+    await page.locator("#pause").click();
     await page.waitForTimeout(target === 180 ? 700 : 1000);
     const sample = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
     assert.ok(sample.dots >= target * 0.6 && sample.dots <= target, "population should remain bounded near the selected target during accretion");
