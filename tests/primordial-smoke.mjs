@@ -102,6 +102,9 @@ try {
   await page.locator("#reset").click();
   const differentSeed = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
   assert.notEqual(differentSeed.stateHash, seededA.stateHash, "a different seed must produce a different initial state");
+  const atmosphere = await page.evaluate(() => { const s = window.MeatwarePrimordial.snapshot(); return { wind: window.MeatwarePrimordial.windAt(s.width * 0.5, s.height * 0.5), lift: window.MeatwarePrimordial.thermalUpdraftAt(s.width * 0.5, s.lavaSurfaceY - 1) }; });
+  assert.ok(Number.isFinite(atmosphere.wind) && Math.abs(atmosphere.wind) > 0, "deterministic atmospheric wind must affect detritus");
+  assert.ok(Number.isFinite(atmosphere.lift) && atmosphere.lift > 0, "lava must generate an upward thermal plume");
   await page.locator("#seed").fill("123456");
   await page.locator("#reset").click();
 
