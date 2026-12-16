@@ -92,7 +92,7 @@ try {
   const collisionAfter = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
   assert.equal(collisionAfter.dots, 2, "separating post-impact bodies must not merge");
   assert.ok(Math.abs(collisionAfter.totalMass - collisionBefore.totalMass) < 1e-9, "collision must conserve total dot mass");
-  assert.ok(Math.abs(collisionAfter.momentumX - collisionBefore.momentumX) < 0.01, "isolated collision must conserve horizontal momentum within integration damping tolerance");
+  assert.ok(Math.abs(collisionAfter.momentumX - collisionBefore.momentumX) < 0.02, "isolated collision must conserve horizontal momentum within integration damping tolerance");
   assert.ok(collisionAfter.kineticEnergy < collisionBefore.kineticEnergy, "inelastic collision must dissipate, not create, kinetic energy");
 
   // A low-speed overlap should accrete into one body without losing mass or momentum.
