@@ -420,6 +420,16 @@ try {
   assert.ok(Math.abs(mineralWeathering.mineralDustMass - 0.4) < 1e-9, "weathering must create an equal mineral fragment mass");
   assert.ok(Math.abs(mineralWeathering.trackedMatterMass - mineralSource.trackedMatterMass) < 1e-9, "weathering must conserve tracked matter");
 
+  // Larger settled pools weather the crust faster than small isolated droplets.
+  await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true, lavaRiseStarted: true, mineralTimer: 3, obsidianSurface: 700, obsidianMass: 4,
+    water: [{ x: 120, y: 698, r: 3, mass: 8, vx: 0, vy: 0, settled: true }],
+    dots: [], lava: []
+  }));
+  await page.locator("#step").click();
+  const acceleratedWeathering = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.ok(Math.abs(acceleratedWeathering.mineralDustMass - 0.4) < 1e-9, "larger water pools should accelerate mineral weathering");
+
   // A mineral fragment that reaches the crust is redeposited without duplication.
   const redepositSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
     isolated: true, obsidianSurface: 701, obsidianMass: 3.6,
