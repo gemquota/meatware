@@ -553,6 +553,17 @@ try {
   assert.ok(Math.abs(mineralRedeposition.mineralDustMass) < 1e-9, "redeposited fragments must leave the mobile mineral pool");
   assert.ok(Math.abs(mineralRedeposition.trackedMatterMass - redepositSource.trackedMatterMass) < 1e-9, "redeposition must conserve tracked matter");
 
+  const bareSubstrateSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true, obsidianMass: 0, obsidianProfile: Array(34).fill(884),
+    mineralDust: [{ x: 100, y: 840, r: 1, mass: 0.4, vx: 0, vy: 10 }],
+    dots: [], lava: []
+  }));
+  await page.locator("#step").click();
+  const bareSubstrate = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.ok(bareSubstrate.obsidianCells > 0, "redeposited mineral grains should establish a visible crust on bare substrate");
+  assert.ok(Math.abs(bareSubstrate.obsidianMass - 0.4) < 1e-9, "new crust must receive the mineral grain's full mass");
+  assert.ok(Math.abs(bareSubstrate.trackedMatterMass - bareSubstrateSource.trackedMatterMass) < 1e-9, "bare-substrate crust formation must conserve matter");
+
   await page.locator("#pause").click(); // Resume after controlled fixture steps.
 
   // Reload a live particle after the conversion fixtures so gravity is tested on a non-empty population.
