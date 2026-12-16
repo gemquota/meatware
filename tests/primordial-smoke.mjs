@@ -162,6 +162,27 @@ try {
   assert.ok(Math.abs(lavaExpiry.magmaMass - 25) < 1e-9, "expired lava must return to magma");
   assert.ok(Math.abs(lavaExpiry.trackedMatterMass - lavaExpirySource.trackedMatterMass) < 1e-9, "lava expiry must conserve tracked matter");
 
+  // Reaction jets convert stored energy into dissipated work rather than creating thrust for free.
+  const jetSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: false, geothermalEnergy: 0, dots: [{ x: 100, y: 800, r: 2, units: 10, energy: 1.2, jetCooldown: 0 }], lava: []
+  }));
+  await page.locator("#step").click();
+  const jetSpent = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.ok(jetSpent.totalJetBursts > 0, "large aggregates should fire when the jet trigger is met");
+  assert.ok(jetSpent.dissipatedEnergy > 0, "jet firing must debit stored energy into the dissipated-work pool");
+  assert.ok(Math.abs(jetSpent.trackedEnergy - jetSource.trackedEnergy) < 1e-8, "jet work must conserve the tracked energy budget");
+
+  // Thermal harvesting transfers energy out of the finite geothermal reservoir.
+  const thermalSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: false, geothermalEnergy: 5,
+    dots: [{ x: 100, y: 300, r: 2, units: 200, energy: 0.5, jetCooldown: 0 }],
+    lava: [{ x: 100, y: 300, r: 8, mass: 64, heat: 1, vx: 0, vy: 0 }]
+  }));
+  await page.locator("#step").click();
+  const thermalHarvest = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.ok(thermalHarvest.geothermalEnergy < thermalSource.geothermalEnergy, "thermal harvesting must draw from the finite geothermal reservoir");
+  assert.ok(Math.abs(thermalHarvest.trackedEnergy - thermalSource.trackedEnergy) < 1e-8, "thermal harvesting must conserve total tracked energy");
+
   // Feeding and decomposition must preserve the chemical energy stored in organic matter.
   const foodSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
     isolated: true,
