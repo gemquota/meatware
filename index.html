@@ -24,7 +24,7 @@ const TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 let rngState=91731;
 function rand(){let x=rngState>>>0;x^=x<<13;x^=x>>>17;x^=x<<5;rngState=x>>>0;return rngState/4294967296}
 let vw=innerWidth,vh=innerHeight,dpr=1,worldW=vw,worldH=vh,scale=1,ox=0,oy=0;
-let dots=[],lava=[],biomatter=[],water=[],obsidianProfile=[],mineralDust=[],lavaSurface=0,lavaRiseStarted=false,lavaHeat=1,crustTimer=0,waterTimer=0,organicTimer=0,mineralTimer=0,tick=0,running=true,speed=1,gravity=1,attraction=1,last=0,acc=0,startTime=performance.now(),fps=0,frames=0,fpsAt=0,lastRender=0,droppedSteps=0,physicsTotalMs=0,physicsMaxMs=0,physicsSamples=0,totalJetBursts=0;
+let dots=[],lava=[],biomatter=[],water=[],obsidianProfile=[],mineralDust=[],lavaSurface=0,lavaRiseStarted=false,lavaHeat=1,crustTimer=0,waterTimer=0,organicTimer=0,mineralTimer=0,fixtureIsolated=false,tick=0,running=true,speed=1,gravity=1,attraction=1,last=0,acc=0,startTime=performance.now(),fps=0,frames=0,fpsAt=0,lastRender=0,droppedSteps=0,physicsTotalMs=0,physicsMaxMs=0,physicsSamples=0,totalJetBursts=0;
 const FIXED=1/60,MAX_STEPS=8;
 function resize(){vw=innerWidth;vh=innerHeight;dpr=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.round(vw*dpr);canvas.height=Math.round(vh*dpr);canvas.style.width=vw+'px';canvas.style.height=vh+'px';ctx.setTransform(dpr,0,0,dpr,0,0);worldW=vw;worldH=vh;scale=1;ox=0;oy=0;for(const p of [...dots,...lava]){p.x=clamp(p.x, p.r,worldW-p.r);p.y=clamp(p.y,p.r,worldH-p.r)}}
 function makeDot(x=rand()*worldW,y=rand()*worldH){const r=1.1+rand()*.65;x=clamp(x,r,worldW-r);y=clamp(y,r,worldH-r);return{x,y,vx:(rand()-.5)*.65,vy:(rand()-.5)*.45,r,mass:r*r,units:1,heat:0,moisture:0,energy:.35+rand()*.35,genes:{thrust:.7+rand()*.8,cooldown:.55+rand()*.9,efficiency:.65+rand()*.7,steering:.5+rand()*.9,sensing:.4+rand()*.8},jetCooldown:rand()*.5,jets:0,age:0,dead:false}}
@@ -42,7 +42,7 @@ function physics(dt){
  const buildGrid=items=>{const g=new Map();for(let i=0;i<items.length;i++){const p=items[i],k=key(p.x,p.y);if(!g.has(k))g.set(k,[]);g.get(k).push(i)}return g};
  let maxRadius=0;for(const d of dots)maxRadius=Math.max(maxRadius,d.r);
  // Pass 1: attraction only. Positions stay fixed while this broadphase is traversed.
- let grid=buildGrid(dots);const G=.16,soft2=144,range2=260*260;
+ let grid=buildGrid(dots);const G=fixtureIsolated?0:.16,soft2=144,range2=260*260;
  const reach=Math.ceil(260/cell);
  for(let i=0;i<dots.length;i++){const a=dots[i],cx=Math.floor(a.x/cell),cy=Math.floor(a.y/cell);
   for(let yy=-reach;yy<=reach;yy++)for(let xx=-reach;xx<=reach;xx++){const bucket=grid.get((cx+xx)+':'+(cy+yy));if(!bucket)continue;
@@ -53,15 +53,15 @@ function physics(dt){
   }
  }
  // Pass 2: integrate gravity and velocity.
- const g=.006*gravity,time=tick*.0166667;
+ const g=fixtureIsolated?0:.006*gravity,time=tick*.0166667;
  for(const d of dots){d.age+=dt;d.heat=Math.max(0,d.heat-dt*.035);d.moisture=Math.min(1.5,(d.moisture||0)+dt*(d.y<worldH*.28?.018:.002));d.jetCooldown=Math.max(0,d.jetCooldown-dt);d.energy=Math.min(1.5,d.energy+dt*(.02+d.heat*.004));
-  const windX=Math.sin(d.y*.009+time*.73)*.018+Math.sin(d.x*.004-time*.31)*.012,windY=Math.cos(d.x*.006+time*.47)*.006;
+  const windX=fixtureIsolated?0:Math.sin(d.y*.009+time*.73)*.018+Math.sin(d.x*.004-time*.31)*.012,windY=fixtureIsolated?0:Math.cos(d.x*.006+time*.47)*.006;
   let thermal=0;for(const l of lava){const dx=d.x-l.x,dy=d.y-l.y,rr=90+l.r*5;if(dx*dx+dy*dy<rr*rr)thermal=Math.max(thermal,Math.exp(-(dx*dx+dy*dy)/(rr*rr)))}
   const gliding=d.units>=110,windSense=d.units>=80,thermalSense=d.units>=45;
-  const buoyancy=(.010+thermal*(thermalSense?(.026*d.genes.sensing):.014))/Math.sqrt(Math.max(1,d.units))*(gliding?1.28:1);
+  const buoyancy=fixtureIsolated?0:(.010+thermal*(thermalSense?(.026*d.genes.sensing):.014))/Math.sqrt(Math.max(1,d.units))*(gliding?1.28:1);
   d.vx+=windX*(windSense?1.65:1);d.vy+=g-buoyancy+windY;d.vx*=gliding?.9992:.997;d.vy*=gliding?.998:.997;
   const tier=d.units>=20?2:d.units>=10?1:0;
-  if(tier>0&&d.jetCooldown<=0&&d.energy>.08&&(d.vy>.12||d.y>worldH*.78)){
+  if(!fixtureIsolated&&tier>0&&d.jetCooldown<=0&&d.energy>.08&&(d.vy>.12||d.y>worldH*.78)){
    const overdrive=d.units>=150&&d.energy>.72&&d.vy>.2?1.55:1;
    const power=(.14+Math.log2(d.units+1)*.04)*d.genes.thrust*overdrive;
    const aim=tier>=2?clamp(-d.vx*d.genes.steering*(windSense?1.35:1),-.48,.48):0;
@@ -145,7 +145,7 @@ $('gravity').oninput=e=>{gravity=Number(e.target.value);$('gravityValue').textCo
 $('attraction').oninput=e=>{attraction=Number(e.target.value);$('attractionValue').textContent=attraction.toFixed(1)+'×'};
 $('population').oninput=e=>{const target=Number(e.target.value);$('populationValue').textContent=target;if(dots.length>target)dots.length=target;else while(dots.length<target)dots.push(makeDot(rand()*worldW,rand()*worldH*.65));render()};
 $('collapse').onclick=()=>{const d=$('drawer');d.classList.toggle('collapsed');$('collapse').textContent=d.classList.contains('collapsed')?'EXPAND':'MINIMISE'};
-window.MeatwarePrimordial={loadFixture(fixture){running=false;tick=0;acc=0;biomatter=[];dots=(fixture.dots||[]).map(d=>({...makeDot(d.x,d.y),x:d.x,y:d.y,vx:d.vx||0,vy:d.vy||0,r:d.r,mass:d.r*d.r,units:d.units||1,heat:d.heat||0,energy:d.energy??.5,age:0,dead:false}));lava=(fixture.lava||[]).map(l=>({...l,age:0,phase:l.phase||0,dead:false}));render();return this.snapshot()},snapshot(){let mass=0,weightedY=0,minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity,stateHash=2166136261;const hashValue=v=>{const n=Math.round(v*1000);stateHash^=n;stateHash=Math.imul(stateHash,16777619)>>>0};for(const d of dots){hashValue(d.x);hashValue(d.y);hashValue(d.vx);hashValue(d.vy);hashValue(d.mass)}for(const l of lava){hashValue(l.x);hashValue(l.y);hashValue(l.vx);hashValue(l.vy);hashValue(l.mass)}for(const d of dots){mass+=d.mass;weightedY+=d.y*d.mass;minX=Math.min(minX,d.x-d.r);maxX=Math.max(maxX,d.x+d.r);minY=Math.min(minY,d.y-d.r);maxY=Math.max(maxY,d.y+d.r)}return{tick,seed:rngState,stateHash:stateHash>>>0,dots:dots.length,lava:lava.length,biomatter:biomatter.length,water:water.length,lavaSurface,obsidianCells:obsidianProfile.filter(y=>y<worldH+30).length,totalJetBursts,kineticEnergy:dots.reduce((v,d)=>v+.5*d.mass*(d.vx*d.vx+d.vy*d.vy),0),meanY:mass?weightedY/mass:0,minX:Number.isFinite(minX)?minX:0,maxX:Number.isFinite(maxX)?maxX:0,minY:Number.isFinite(minY)?minY:0,maxY:Number.isFinite(maxY)?maxY:0,width:worldW,height:worldH,running,speed,gravity,attraction,droppedSteps,totalMass:mass,meanVy:dots.length?dots.reduce((v,d)=>v+d.vy,0)/dots.length:0,momentumX:dots.reduce((v,d)=>v+d.vx*d.mass,0),momentumY:dots.reduce((v,d)=>v+d.vy*d.mass,0),physicsAvgMs:physicsSamples?physicsTotalMs/physicsSamples:0,physicsMaxMs,physicsSamples}}};
+window.MeatwarePrimordial={loadFixture(fixture){running=false;tick=0;acc=0;fixtureIsolated=!!fixture.isolated;biomatter=[];dots=(fixture.dots||[]).map(d=>({...makeDot(d.x,d.y),x:d.x,y:d.y,vx:d.vx||0,vy:d.vy||0,r:d.r,mass:d.r*d.r,units:d.units||1,heat:d.heat||0,energy:d.energy??.5,age:0,dead:false}));lava=(fixture.lava||[]).map(l=>({...l,age:0,phase:l.phase||0,dead:false}));render();return this.snapshot()},snapshot(){let mass=0,weightedY=0,minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity,stateHash=2166136261;const hashValue=v=>{const n=Math.round(v*1000);stateHash^=n;stateHash=Math.imul(stateHash,16777619)>>>0};for(const d of dots){hashValue(d.x);hashValue(d.y);hashValue(d.vx);hashValue(d.vy);hashValue(d.mass)}for(const l of lava){hashValue(l.x);hashValue(l.y);hashValue(l.vx);hashValue(l.vy);hashValue(l.mass)}for(const d of dots){mass+=d.mass;weightedY+=d.y*d.mass;minX=Math.min(minX,d.x-d.r);maxX=Math.max(maxX,d.x+d.r);minY=Math.min(minY,d.y-d.r);maxY=Math.max(maxY,d.y+d.r)}return{tick,seed:rngState,stateHash:stateHash>>>0,dots:dots.length,lava:lava.length,biomatter:biomatter.length,water:water.length,lavaSurface,obsidianCells:obsidianProfile.filter(y=>y<worldH+30).length,totalJetBursts,kineticEnergy:dots.reduce((v,d)=>v+.5*d.mass*(d.vx*d.vx+d.vy*d.vy),0),meanY:mass?weightedY/mass:0,minX:Number.isFinite(minX)?minX:0,maxX:Number.isFinite(maxX)?maxX:0,minY:Number.isFinite(minY)?minY:0,maxY:Number.isFinite(maxY)?maxY:0,width:worldW,height:worldH,running,speed,gravity,attraction,droppedSteps,totalMass:mass,meanVy:dots.length?dots.reduce((v,d)=>v+d.vy,0)/dots.length:0,momentumX:dots.reduce((v,d)=>v+d.vx*d.mass,0),momentumY:dots.reduce((v,d)=>v+d.vy*d.mass,0),physicsAvgMs:physicsSamples?physicsTotalMs/physicsSamples:0,physicsMaxMs,physicsSamples}}};
 addEventListener('resize',resize);resize();seed();erupt(14);requestAnimationFrame(loop);
 })();
 </script></body></html>
