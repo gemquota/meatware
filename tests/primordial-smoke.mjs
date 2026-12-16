@@ -11,6 +11,9 @@ try {
   await page.goto(pathToFileURL(path.resolve("index.html")).href, { waitUntil: "load" });
   await page.waitForFunction(() => window.MeatwarePrimordial?.snapshot().tick > 20);
   const initial = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.equal(initial.water, 0, "startup must contain no water");
+  assert.equal(initial.biomatter, 0, "startup must contain no organic matter");
+  assert.equal(initial.obsidianCells, 0, "startup must contain no formed obsidian");
   assert.equal(initial.running, true, "simulation must auto-start");
   assert.equal(initial.width, 390);
   assert.equal(initial.height, 844);
@@ -81,6 +84,7 @@ try {
   // Controlled two-body collision: total mass and linear momentum should be conserved;
   // the inelastic collision must not increase kinetic energy.
   const collisionBefore = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true,
     dots: [{ x: 100, y: 100, r: 2, vx: 1, vy: 0 }, { x: 103.8, y: 100, r: 1, vx: 0, vy: 0 }],
     lava: []
   }));
@@ -97,6 +101,7 @@ try {
 
   // A low-speed overlap should accrete into one body without losing mass or momentum.
   const mergeBefore = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true,
     dots: [{ x: 100, y: 120, r: 2, vx: 0.2, vy: 0 }, { x: 102, y: 120, r: 2, vx: -0.2, vy: 0 }],
     lava: []
   }));
