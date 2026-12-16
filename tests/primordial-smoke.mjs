@@ -9,7 +9,7 @@ try {
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.goto(pathToFileURL(path.resolve("index.html")).href, { waitUntil: "load" });
-  await page.waitForFunction(() => window.MeatwarePrimordial?.snapshot().tick > 20);
+  try { await page.waitForFunction(() => window.MeatwarePrimordial?.snapshot().tick > 20, { timeout: 6000 }); } catch (error) { throw new Error("Primordial startup did not advance. Page errors: " + errors.join(" | ") + " | " + error.message); }
   const initial = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
   assert.equal(initial.water, 0, "startup must contain no water");
   assert.equal(initial.biomatter, 0, "startup must contain no organic matter");
