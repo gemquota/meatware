@@ -251,6 +251,8 @@ try {
   assert.equal(pooledWater.water, 1, "touching settled droplets should coalesce");
   assert.ok(Math.abs(pooledWater.waterMass - 8) < 1e-9, "water coalescence must conserve liquid mass");
   assert.ok(Math.abs(pooledWater.waterEnergy - 2) < 1e-9, "water coalescence must conserve stored energy");
+  assert.ok(Math.abs(pooledWater.waterMomentumX - poolSource.waterMomentumX) < 1e-9, "water coalescence must conserve horizontal momentum");
+  assert.ok(Math.abs(pooledWater.waterMomentumY - poolSource.waterMomentumY) < 1e-9, "water coalescence must conserve vertical momentum");
   assert.ok(Math.abs(pooledWater.trackedMatterMass - poolSource.trackedMatterMass) < 1e-9, "water pooling must conserve total matter");
 
   // Small detritus is advected more strongly than a massive aggregate in the same air field.
