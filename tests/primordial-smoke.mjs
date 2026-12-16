@@ -351,6 +351,21 @@ try {
   const condensationMomentum = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
   assert.ok(Math.abs(condensationMomentum.waterMomentumX - condensationMomentumSource.momentumX) < 0.01, "condensation must carry horizontal momentum into water");
 
+  // Organic patches merge into larger nutrient stores while conserving mass, energy and momentum.
+  const organicPoolSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true, dots: [], lava: [],
+    biomatter: [
+      { x: 100, y: 100, r: 2, mass: 4, energy: 0.4, vx: 0.5, vy: 0, age: 1 },
+      { x: 103, y: 100, r: 2, mass: 4, energy: 0.8, vx: -0.1, vy: 0, age: 2 }
+    ]
+  }));
+  await page.locator("#step").click();
+  const organicPool = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.equal(organicPool.biomatter, 1, "touching organic motes should aggregate");
+  assert.ok(Math.abs(organicPool.biomatterMass - organicPoolSource.biomatterMass) < 1e-9, "organic aggregation must conserve matter");
+  assert.ok(Math.abs(organicPool.trackedEnergy - organicPoolSource.trackedEnergy) < 1e-9, "organic aggregation must conserve energy");
+  assert.ok(Math.abs(organicPool.biomatterMomentumX - organicPoolSource.biomatterMomentumX) < 1e-9, "organic aggregation must conserve horizontal momentum");
+
   // Organic matter and moving water exchange drag without inventing horizontal momentum.
   const organicDragSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
     isolated: true, dots: [], lava: [],
