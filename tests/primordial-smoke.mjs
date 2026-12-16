@@ -375,7 +375,7 @@ try {
 
   // Lava evaporation transfers a bounded share of its finite thermal pool into atmospheric vapour.
   const hotLavaSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
-    isolated: true, lavaEnergy: 2, dots: [], water: [],
+    isolated: false, lavaEnergy: 2, dots: [], water: [],
     lava: [{ x: 100, y: 100, r: 5, mass: 25, heat: 1, vx: 0, vy: 0 }]
   }));
   await page.locator("#step").click();
