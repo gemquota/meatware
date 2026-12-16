@@ -111,6 +111,28 @@ try {
   assert.ok(Math.abs(mergeAfter.totalMass - mergeBefore.totalMass) < 1e-9, "accretion must conserve total dot mass");
   assert.ok(Math.abs(mergeAfter.momentumX - mergeBefore.momentumX) < 0.01, "mass-weighted accretion must conserve horizontal momentum");
 
+  // Condensation must transfer the entire detritus mass into the water pool.
+  const waterSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true, lavaRiseStarted: true,
+    dots: [{ x: 140, y: 180, r: 2.5, vx: 0, vy: 0, moisture: 1.3 }],
+    lava: []
+  }));
+  await page.locator("#step").click();
+  const waterTransfer = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.equal(waterTransfer.dots, 0, "condensed detritus should leave the particle pool");
+  assert.ok(Math.abs(waterTransfer.waterMass - (waterSource.totalMass + 1.3)) < 1e-9, "condensation must transfer particle mass without losing it");
+
+  // Organic conversion must also transfer, not duplicate, the source particle mass.
+  const organicSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true, lavaRiseStarted: true, organicTimer: 1.5, obsidianSurface: 814,
+    dots: [{ x: 150, y: 814, r: 2, vx: 0, vy: 0, moisture: 1 }],
+    lava: []
+  }));
+  await page.locator("#step").click();
+  const organicTransfer = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.equal(organicTransfer.dots, 0, "organic conversion should consume its detritus source");
+  assert.ok(Math.abs(organicTransfer.biomatterMass - organicSource.totalMass) < 1e-9, "organic conversion must conserve transferred particle mass");
+
   await page.locator("#pause").click(); // Resume after controlled fixture steps.
 
   // Isolate vertical gravity from pair attraction and verify it accelerates dots downward.
