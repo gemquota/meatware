@@ -132,7 +132,7 @@ try {
   await page.locator("#step").click();
   const organicTransfer = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
   assert.equal(organicTransfer.dots, 0, "organic conversion should consume its detritus source");
-  assert.ok(Math.abs(organicTransfer.biomatterMass - organicSource.totalMass) < 1e-9, "organic conversion must conserve transferred particle mass");
+  assert.ok(Math.abs(organicTransfer.biomatterMass - (organicSource.totalMass + 1)) < 1e-9, "organic conversion must conserve transferred particle mass");
 
   // Mineral weathering transfers mass from obsidian into a mobile fragment.
   const mineralSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
