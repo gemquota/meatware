@@ -584,7 +584,7 @@ try {
   assert.ok(!(await page.locator("#drawer").evaluate(el => el.classList.contains("collapsed"))), "drawer must expand");
 
   // Resizing must remap every ecology pool and the terrain profile without losing state.
-  await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+  const resizeSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
     dots: [{ x: 80, y: 120, r: 2, vx: 0.1, vy: 0.2 }],
     lava: [{ x: 200, y: 760, r: 3, mass: 9, vx: 0, vy: 0, heat: 0.5 }],
     water: [{ x: 150, y: 680, r: 2, mass: 4, vx: 0.1, vy: 0, energy: 0.2 }],
@@ -601,6 +601,9 @@ try {
   assert.equal(rotated.width, 844);
   assert.equal(rotated.height, 390);
   assert.equal(rotated.profileCells, Math.ceil(844 / 12) + 1, "terrain profile must be resampled to the new world width");
+  assert.ok(Math.abs(rotated.lavaSurface / rotated.height - resizeSource.lavaSurface / resizeSource.height) < 1e-9, "lava surface must preserve its relative depth through resize");
+  assert.ok(Math.abs(rotated.trackedMatterMass - resizeSource.trackedMatterMass) < 1e-9, "viewport resize must not create or destroy matter");
+  assert.ok(Math.abs(rotated.trackedEnergy - resizeSource.trackedEnergy) < 1e-9, "viewport resize must not create or destroy energy");
   for (const pool of Object.values(rotated.poolPositions)) {
     for (const particle of pool) {
       assert.ok(particle.x >= 0 && particle.x <= 844 && particle.y >= 0 && particle.y <= 390, "all ecology pools must remain within the resized world");
