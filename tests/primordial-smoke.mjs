@@ -28,6 +28,7 @@ try {
   assert.ok(moving.tick > initial.tick, "simulation ticks must advance");
   assert.ok(moving.dots > 0 && moving.lava > 0, "both materials must remain active");
   assert.ok(Math.abs(moving.trackedMatterMass - initial.trackedMatterMass) < 1e-6, "early atmospheric evaporation and moisture uptake must conserve tracked matter");
+  assert.ok(Math.abs(moving.trackedEnergy - initial.trackedEnergy) < 1e-6, "passive energy harvesting and lava contact must conserve the tracked energy budget");
   assert.ok(moving.minX >= 0 && moving.minY >= 0 && moving.maxX <= moving.width && moving.maxY <= moving.height, "moving particles must remain inside the world");
 
   const lavaBeforeManualEruption = moving.lava;
