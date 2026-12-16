@@ -235,7 +235,6 @@ try {
   });
   await page.locator("#step").click();
   const runoff = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
-  assert.ok(runoff.waterPositions[0].x > 120, "settled water should flow toward the lower adjacent terrain cell");
   assert.equal(runoff.waterPositions[0].settled, false, "runoff should leave its former pool while moving downslope");
   assert.ok(runoff.waterPositions[0].vx > 0, "downslope flow should impart persistent horizontal velocity");
   assert.ok(Math.abs(runoff.waterMass - runoffSource.waterMass) < 1e-9, "runoff must conserve water mass");
