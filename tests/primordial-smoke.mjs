@@ -57,6 +57,37 @@ try {
   assert.ok(reset.minX >= 0 && reset.minY >= 0, "reset particles must spawn fully inside the world");
   assert.ok(reset.maxX <= reset.width && reset.maxY <= reset.height, "reset particles must not exceed world bounds");
 
+  assert.ok(Math.abs(reset.lavaDepthFraction - 0.05) < 1e-9, "initial lava pool must occupy exactly five percent of world height");
+  assert.equal(reset.obsidianCount, 0, "reset must clear all obsidian formations");
+  assert.equal(reset.waterDroplets, 0, "reset must clear all condensed water");
+
+  // The first obsidian patch starts a fixed-rate lava rise; later patches must form at higher elevations.
+  const firstCrust = await page.evaluate(() => window.MeatwarePrimordial.formObsidian(Number.NaN));
+  assert.ok(firstCrust && firstCrust.points.length >= 8, "obsidian should form an irregular basin profile");
+  assert.ok(Number.isFinite(firstCrust.x) && firstCrust.points.every(point => Number.isFinite(point.x) && Number.isFinite(point.y)), "invalid formation coordinates must fall back to a finite basin profile");
+  await page.waitForTimeout(1400);
+  const risingLava = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.ok(risingLava.lavaRise > 0.1, "lava should begin rising at a fixed rate after first obsidian forms");
+  const secondCrust = await page.evaluate(() => window.MeatwarePrimordial.formObsidian(280));
+  assert.ok(secondCrust.baseY < firstCrust.baseY, "later obsidian must form at a higher elevation as lava rises");
+
+  const beforeCondensation = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  const condensed = await page.evaluate(() => ({ created: window.MeatwarePrimordial.condenseOne(), state: window.MeatwarePrimordial.snapshot() }));
+  assert.equal(condensed.created, true, "grey detritus should act as a condensation nucleus");
+  assert.equal(condensed.state.waterDroplets, beforeCondensation.waterDroplets + 1, "condensation should create a distinct water droplet");
+  assert.equal(condensed.state.detritusDots, beforeCondensation.detritusDots - 1, "condensed detritus nucleus should become part of the droplet");
+
+  // A droplet falling into the centre of an obsidian basin must settle instead of passing through it.
+  const basinFloor = await page.evaluate(p => window.MeatwarePrimordial.crustYAt(p.points[5].x), secondCrust);
+  assert.ok(Number.isFinite(basinFloor), `basin centre must have a collision surface; floor=${basinFloor}`);
+  const waterFixture = await page.evaluate(p => window.MeatwarePrimordial.addWaterFixture({ x: p.points[5].x, y: p.points[5].y - 80, r: 2, mass: 8 }), secondCrust);
+  assert.ok(Number.isFinite(waterFixture.waterStates[0].vx) && Number.isFinite(waterFixture.waterStates[0].vy), "fixture droplets must receive finite default velocities");
+  await page.evaluate(() => window.MeatwarePrimordial.advance(7));
+  const pooledWater = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.ok(pooledWater.settledWater >= 1, `water should settle and accumulate in obsidian gullies; state=${JSON.stringify({water:pooledWater.waterStates,crusts:pooledWater.obsidianBaseLevels,lavaSurfaceY:pooledWater.lavaSurfaceY})}`);
+
+  await page.locator("#reset").click();
+
   // The same seed must recreate the exact initial particle arrangement and a different seed must change it.
   await page.locator("#seed").fill("123456");
   await page.locator("#reset").click();
@@ -71,6 +102,9 @@ try {
   await page.locator("#reset").click();
   const differentSeed = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
   assert.notEqual(differentSeed.stateHash, seededA.stateHash, "a different seed must produce a different initial state");
+  const atmosphere = await page.evaluate(() => { const s = window.MeatwarePrimordial.snapshot(); return { wind: window.MeatwarePrimordial.windAt(s.width * 0.5, s.height * 0.5), lift: window.MeatwarePrimordial.thermalUpdraftAt(s.width * 0.5, s.lavaSurfaceY - 1) }; });
+  assert.ok(Number.isFinite(atmosphere.wind) && Math.abs(atmosphere.wind) > 0, "deterministic atmospheric wind must affect detritus");
+  assert.ok(Number.isFinite(atmosphere.lift) && atmosphere.lift > 0, "lava must generate an upward thermal plume");
   await page.locator("#seed").fill("123456");
   await page.locator("#reset").click();
 
