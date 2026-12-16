@@ -134,6 +134,30 @@ try {
   assert.equal(organicTransfer.dots, 0, "organic conversion should consume its detritus source");
   assert.ok(Math.abs(organicTransfer.biomatterMass - organicSource.totalMass) < 1e-9, "organic conversion must conserve transferred particle mass");
 
+  // Mineral weathering transfers mass from obsidian into a mobile fragment.
+  const mineralSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true, lavaRiseStarted: true, mineralTimer: 6, obsidianSurface: 700, obsidianMass: 4,
+    water: [{ x: 120, y: 698, r: 2, mass: 4, vx: 0, vy: 0, settled: true }],
+    dots: [], lava: []
+  }));
+  await page.locator("#step").click();
+  const mineralWeathering = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.ok(Math.abs(mineralWeathering.obsidianMass - 3.6) < 1e-9, "weathering must debit the crust by the fragment mass");
+  assert.ok(Math.abs(mineralWeathering.mineralDustMass - 0.4) < 1e-9, "weathering must create an equal mineral fragment mass");
+  assert.ok(Math.abs(mineralWeathering.trackedMatterMass - mineralSource.trackedMatterMass) < 1e-9, "weathering must conserve tracked matter");
+
+  // A mineral fragment that reaches the crust is redeposited without duplication.
+  const redepositSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true, obsidianSurface: 701, obsidianMass: 3.6,
+    mineralDust: [{ x: 120, y: 700.5, r: 0.8, mass: 0.4, vx: 0, vy: 0 }],
+    dots: [], lava: []
+  }));
+  await page.locator("#step").click();
+  const mineralRedeposition = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.ok(Math.abs(mineralRedeposition.obsidianMass - 4) < 1e-9, "redeposition must return fragment mass to the crust");
+  assert.ok(Math.abs(mineralRedeposition.mineralDustMass) < 1e-9, "redeposited fragments must leave the mobile mineral pool");
+  assert.ok(Math.abs(mineralRedeposition.trackedMatterMass - redepositSource.trackedMatterMass) < 1e-9, "redeposition must conserve tracked matter");
+
   await page.locator("#pause").click(); // Resume after controlled fixture steps.
 
   // Isolate vertical gravity from pair attraction and verify it accelerates dots downward.
