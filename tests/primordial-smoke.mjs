@@ -352,6 +352,19 @@ try {
   const condensationMomentum = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
   assert.ok(Math.abs(condensationMomentum.waterMomentumX - condensationMomentumSource.momentumX) < 0.01, "condensation must carry horizontal momentum into water");
 
+  // Organic motes hydrate from nearby droplets without duplicating matter or stored energy.
+  const hydrationSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true, dots: [], lava: [],
+    biomatter: [{ x: 100, y: 100, r: 2, mass: 4, energy: 0.4, vx: 0, vy: 0, age: 1 }],
+    water: [{ x: 100, y: 100, r: 2, mass: 4, energy: 0.8, vx: 0, vy: 0, age: 1, settled: true }]
+  }));
+  await page.locator("#step").click();
+  const hydrated = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.ok(hydrated.biomatterMass > hydrationSource.biomatterMass, "organic matter should absorb water on contact");
+  assert.ok(hydrated.waterMass < hydrationSource.waterMass, "hydration must debit the water pool");
+  assert.ok(Math.abs(hydrated.trackedMatterMass - hydrationSource.trackedMatterMass) < 1e-9, "hydration must conserve matter");
+  assert.ok(Math.abs(hydrated.trackedEnergy - hydrationSource.trackedEnergy) < 1e-9, "hydration must conserve stored energy");
+
   // Feeding adds food momentum to the consuming aggregate instead of changing its velocity for free.
   const feedingMomentumSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
     isolated: true, dots: [{ x: 100, y: 100, r: 2, vx: 0, vy: 0, units: 30 }],
