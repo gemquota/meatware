@@ -81,6 +81,16 @@ try {
   await page.locator("#reset").click();
   const differentSeed = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
   assert.notEqual(differentSeed.stateHash, seededA.stateHash, "a different seed must produce a different initial state");
+
+  const waterHashA = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true, dots: [], lava: [],
+    water: [{ x: 100, y: 100, r: 2, mass: 4, vx: 0, vy: 0 }]
+  }));
+  const waterHashB = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true, dots: [], lava: [],
+    water: [{ x: 101, y: 100, r: 2, mass: 4, vx: 0, vy: 0 }]
+  }));
+  assert.notEqual(waterHashA.stateHash, waterHashB.stateHash, "state hashing must include water and other secondary ecology pools");
   await page.locator("#seed").fill("123456");
   await page.locator("#reset").click();
 
