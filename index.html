@@ -84,7 +84,7 @@ function physics(dt){
    for(let yy=-contactReach;yy<=contactReach;yy++)for(let xx=-contactReach;xx<=contactReach;xx++){const bucket=grid.get((cx+xx)+':'+(cy+yy));if(!bucket)continue;
     for(const j of bucket){if(j<=i)continue;const b=dots[j];if(a.dead||b.dead)continue;const dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy,min=a.r+b.r;if(d2>=min*min||d2<.0001)continue;
      const dist=Math.sqrt(d2),nx=dx/dist,ny=dy/dist,rv=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
-     if(rv<0){const impulse=-1.25*rv/(1/a.mass+1/b.mass);a.vx-=impulse*nx/a.mass;a.vy-=impulse*ny/a.mass;b.vx+=impulse*nx/b.mass;b.vy+=impulse*ny/b.mass}
+     if(rv<0){const impulse=-1.0*rv/(1/a.mass+1/b.mass);a.vx-=impulse*nx/a.mass;a.vy-=impulse*ny/a.mass;b.vx+=impulse*nx/b.mass;b.vy+=impulse*ny/b.mass}
      const correction=Math.max(0,min-dist-.01)*.65/(1/a.mass+1/b.mass);a.x-=nx*correction/a.mass;a.y-=ny*correction/a.mass;b.x+=nx*correction/b.mass;b.y+=ny*correction/b.mass;
      if(dist<min*.68&&Math.hypot(b.vx-a.vx,b.vy-a.vy)<.7){const m=a.mass+b.mass,px=a.vx*a.mass+b.vx*b.mass,py=a.vy*a.mass+b.vy*b.mass,heat=(a.heat*a.mass+b.heat*b.mass)/m;a.x=(a.x*a.mass+b.x*b.mass)/m;a.y=(a.y*a.mass+b.y*b.mass)/m;a.vx=px/m;a.vy=py/m;a.mass=m;a.r=Math.sqrt(m);a.units=(a.units||1)+(b.units||1);a.moisture=((a.moisture||0)*(m-b.mass)+(b.moisture||0)*b.mass)/m;a.energy=clamp((a.energy*(m-b.mass)+b.energy*b.mass)/m,0,1.5);for(const gene of ["thrust","cooldown","efficiency","steering","sensing"])a.genes[gene]=clamp(((a.genes[gene]*(m-b.mass)+b.genes[gene]*b.mass)/m)*(.995+rand()*.01),gene==='cooldown'?.2:.1,gene==='cooldown'?2.5:2);a.heat=heat;b.dead=true}
     }
