@@ -81,7 +81,7 @@ try {
   await page.evaluate(p => window.MeatwarePrimordial.addWaterFixture({ x: p.points[5].x, y: p.points[5].y - 80, r: 2, mass: 8 }), secondCrust);
   await page.evaluate(() => window.MeatwarePrimordial.advance(3));
   const pooledWater = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
-  assert.ok(pooledWater.settledWater >= 1, "water should settle and accumulate in obsidian gullies");
+  assert.ok(pooledWater.settledWater >= 1, `water should settle and accumulate in obsidian gullies; state=${JSON.stringify({water:pooledWater.waterStates,crusts:pooledWater.obsidianBaseLevels,lavaSurfaceY:pooledWater.lavaSurfaceY})}`);
 
   await page.locator("#reset").click();
 
