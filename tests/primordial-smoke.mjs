@@ -19,6 +19,9 @@ try {
   assert.ok(Math.abs(Object.values(initial.energyPools).reduce((a, b) => a + b, 0) - initial.trackedEnergy) < 1e-8, "energy pool breakdown must sum to the tracked total");
   assert.equal(initial.width, 390);
   assert.equal(initial.height, 844);
+  assert.equal(Number((await page.locator("#matterTotal").textContent()).trim()), Math.round(initial.trackedMatterMass), "matter ledger should be visible in the HUD");
+  assert.equal(Number((await page.locator("#energyTotal").textContent()).trim()), Number(initial.trackedEnergy.toFixed(1)), "energy ledger should be visible in the HUD");
+  assert.equal((await page.locator("#ecologyPools").textContent()).trim(), "0/0/0", "opening HUD should show empty secondary ecology pools");
   assert.ok(initial.dots >= 150 && initial.dots <= 180, "seeded dot population should be present and may have begun accreting");
   assert.ok(initial.lava >= 14, "initial lava eruption should be present");
   assert.ok([initial.minX, initial.maxX, initial.minY, initial.maxY, initial.meanY].every(Number.isFinite));
