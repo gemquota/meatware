@@ -253,6 +253,51 @@ try {
   assert.ok(Math.abs(pooledWater.waterEnergy - 2) < 1e-9, "water coalescence must conserve stored energy");
   assert.ok(Math.abs(pooledWater.trackedMatterMass - poolSource.trackedMatterMass) < 1e-9, "water pooling must conserve total matter");
 
+  // Droplets can coalesce while airborne, not only after reaching the ground.
+  const airborneWaterSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true, dots: [], lava: [],
+    water: [
+      { x: 100, y: 100, vx: 0, vy: 0, r: 2, mass: 4, energy: 0.4, age: 3, settled: false },
+      { x: 103, y: 100, vx: 0, vy: 0, r: 2, mass: 4, energy: 0.6, age: 5, settled: false }
+    ]
+  }));
+  await page.locator("#step").click();
+  const airborneWater = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.equal(airborneWater.water, 1, "colliding airborne droplets should merge");
+  assert.equal(airborneWater.waterPositions[0].settled, false, "airborne coalescence must not mark the merged droplet settled");
+  assert.ok(Math.abs(airborneWater.waterMass - airborneWaterSource.waterMass) < 1e-9, "airborne coalescence must conserve water mass");
+
+  // Mineral fragments transfer their horizontal momentum into an aggregate on contact.
+  const mineralImpactSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true,
+    dots: [{ x: 100, y: 100, r: 2, vx: 0.1, vy: 0 }],
+    mineralDust: [{ x: 100, y: 100, r: 0.8, mass: 0.4, vx: 0.5, vy: 0 }],
+    lava: []
+  }));
+  await page.locator("#step").click();
+  const mineralImpact = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.ok(Math.abs(mineralImpact.momentumX - (mineralImpactSource.momentumX + mineralImpactSource.mineralMomentumX)) < 1e-8, "mineral absorption must conserve horizontal momentum");
+
+  // Condensation carries the detritus particle's horizontal momentum into the droplet.
+  const condensationMomentumSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true, lavaRiseStarted: true,
+    dots: [{ x: 140, y: 180, r: 2.5, vx: 0.4, vy: 0, moisture: 1.3 }],
+    lava: []
+  }));
+  await page.locator("#step").click();
+  const condensationMomentum = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.ok(Math.abs(condensationMomentum.waterMomentumX - condensationMomentumSource.momentumX) < 0.01, "condensation must carry horizontal momentum into water");
+
+  // Feeding adds food momentum to the consuming aggregate instead of changing its velocity for free.
+  const feedingMomentumSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true, dots: [{ x: 100, y: 100, r: 2, vx: 0, vy: 0, units: 30 }],
+    biomatter: [{ x: 100, y: 100, r: Math.sqrt(3), mass: 3, energy: 0.4, vx: 0.3, vy: 0 }],
+    lava: []
+  }));
+  await page.locator("#step").click();
+  const feedingMomentum = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.ok(Math.abs(feedingMomentum.momentumX - (feedingMomentumSource.momentumX + feedingMomentumSource.biomatterMomentumX)) < 1e-8, "feeding must conserve horizontal momentum");
+
   // Local heat evaporates surface water gradually and transfers its stored energy into vapour.
   const hotWaterSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
     isolated: true, lavaEnergy: 0, dots: [],
