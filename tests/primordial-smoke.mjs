@@ -253,6 +253,28 @@ try {
   assert.ok(Math.abs(pooledWater.waterEnergy - 2) < 1e-9, "water coalescence must conserve stored energy");
   assert.ok(Math.abs(pooledWater.trackedMatterMass - poolSource.trackedMatterMass) < 1e-9, "water pooling must conserve total matter");
 
+  // Local heat evaporates surface water gradually and transfers its stored energy into vapour.
+  const hotWaterSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true, lavaEnergy: 0, dots: [],
+    water: [{ x: 100, y: 100, vx: 0, vy: 0, r: 2, mass: 4, energy: 1, age: 0, settled: true }],
+    lava: [{ x: 100, y: 100, r: 10, mass: 100, heat: 1, vx: 0, vy: 0 }]
+  }));
+  await page.locator("#step").click();
+  const hotWater = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.ok(hotWater.vapourMass > 0 && hotWater.waterMass < hotWaterSource.waterMass, "nearby heat should evaporate water gradually");
+  assert.ok(Math.abs(hotWater.trackedMatterMass - hotWaterSource.trackedMatterMass) < 1e-8, "thermal evaporation must conserve matter");
+  assert.ok(Math.abs(hotWater.trackedEnergy - hotWaterSource.trackedEnergy) < 1e-8, "thermal evaporation must conserve stored energy");
+
+  // Lava evaporation transfers a bounded share of its finite thermal pool into atmospheric vapour.
+  const hotLavaSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true, lavaEnergy: 2, dots: [], water: [],
+    lava: [{ x: 100, y: 100, r: 5, mass: 25, heat: 1, vx: 0, vy: 0 }]
+  }));
+  await page.locator("#step").click();
+  const hotLava = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.ok(hotLava.vapourEnergy > 0 && hotLava.lavaEnergy < hotLavaSource.lavaEnergy, "lava evaporation must draw from the finite thermal pool");
+  assert.ok(Math.abs(hotLava.trackedEnergy - hotLavaSource.trackedEnergy) < 1e-8, "lava-to-vapour heat transfer must conserve tracked energy");
+
   const waterEvapSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
     isolated: true, dots: [],
     water: [{ x: 100, y: 100, r: 2, mass: 4, energy: 1.5, age: 899.99, settled: true }],
