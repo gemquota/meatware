@@ -407,6 +407,18 @@ try {
   assert.ok(hotLava.vapourEnergy > 0 && hotLava.lavaEnergy < hotLavaSource.lavaEnergy, "lava evaporation must draw from the finite thermal pool");
   assert.ok(Math.abs(hotLava.trackedEnergy - hotLavaSource.trackedEnergy) < 1e-8, "lava-to-vapour heat transfer must conserve tracked energy");
 
+  // Hydrated organic matter decomposes faster than its dry baseline.
+  const hydratedDecaySource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true, dots: [], lava: [],
+    biomatter: [{ x: 100, y: 100, r: 2, mass: 4, baseMass: 0.1, energy: 1.2, age: 89.97, vx: 0, vy: 0 }]
+  }));
+  await page.locator("#step").click();
+  const hydratedDecay = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.equal(hydratedDecay.biomatter, 0, "hydrated organic matter should reach its decomposition threshold sooner");
+  assert.equal(hydratedDecay.dots, 1, "decomposition should recycle hydrated organic mass into detritus");
+  assert.ok(Math.abs(hydratedDecay.trackedMatterMass - hydratedDecaySource.trackedMatterMass) < 1e-9, "hydrated decomposition must conserve matter");
+  assert.ok(Math.abs(hydratedDecay.trackedEnergy - hydratedDecaySource.trackedEnergy) < 1e-9, "hydrated decomposition must conserve energy");
+
   const waterEvapSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
     isolated: true, dots: [],
     water: [{ x: 100, y: 100, r: 2, mass: 4, energy: 1.5, age: 899.99, settled: true }],
