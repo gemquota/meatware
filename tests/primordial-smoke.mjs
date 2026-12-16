@@ -189,6 +189,17 @@ try {
   assert.ok(thermalHarvest.geothermalEnergy < thermalSource.geothermalEnergy, "thermal harvesting must draw from the finite geothermal reservoir");
   assert.ok(Math.abs(thermalHarvest.trackedEnergy - thermalSource.trackedEnergy) < 1e-8, "thermal harvesting must conserve total tracked energy");
 
+  // Thermal energy stored in lava recharges geothermal reserves through a finite transfer.
+  const rechargeSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: false, geothermalEnergy: 0, lavaEnergy: 10,
+    dots: [], lava: [{ x: 100, y: 500, r: 8, mass: 64, heat: 1, vx: 0, vy: 0 }]
+  }));
+  await page.locator("#step").click();
+  const recharged = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.ok(recharged.geothermalEnergy > 0, "nearby hot lava should recharge geothermal energy");
+  assert.ok(recharged.lavaEnergy < rechargeSource.lavaEnergy, "geothermal recharge must debit the finite lava-energy pool");
+  assert.ok(Math.abs(recharged.trackedEnergy - rechargeSource.trackedEnergy) < 1e-8, "geothermal recharge must conserve tracked energy");
+
   // Feeding and decomposition must preserve the chemical energy stored in organic matter.
   const foodSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
     isolated: true,
@@ -212,6 +223,26 @@ try {
   assert.equal(decomposed.dots, 1, "decomposition should return matter to the detritus pool");
   assert.ok(Math.abs(decomposed.trackedMatterMass - decaySource.trackedMatterMass) < 1e-9, "decomposition must conserve matter");
   assert.ok(Math.abs(decomposed.trackedEnergy - decaySource.trackedEnergy) < 1e-9, "decomposition must conserve chemical energy");
+
+  // Energy-density caps must move excess into the explicit dissipated pool, not delete it.
+  const richFoodSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true,
+    dots: [{ x: 100, y: 100, r: 2, units: 30, energy: 1.5 }],
+    biomatter: [{ x: 100, y: 100, r: Math.sqrt(3), mass: 3, energy: 20, vx: 0, vy: 0 }],
+    lava: []
+  }));
+  await page.locator("#step").click();
+  const richFood = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.ok(Math.abs(richFood.trackedEnergy - richFoodSource.trackedEnergy) < 1e-9, "feeding energy above aggregate capacity must be accounted as dissipated energy");
+
+  const richDecaySource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true, dots: [],
+    biomatter: [{ x: 100, y: 100, r: Math.sqrt(3), mass: 3, energy: 20, age: 89.99, vx: 0, vy: 0 }],
+    lava: []
+  }));
+  await page.locator("#step").click();
+  const richDecay = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.ok(Math.abs(richDecay.trackedEnergy - richDecaySource.trackedEnergy) < 1e-9, "decomposition energy above aggregate capacity must be accounted as dissipated energy");
 
   // Vapour uptake is shared proportionally instead of being exhausted by array-order winners.
   const humiditySource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
