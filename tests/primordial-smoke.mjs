@@ -596,6 +596,7 @@ try {
     lavaSurface: 760
   }));
   await page.setViewportSize({ width: 844, height: 390 });
+  await page.waitForFunction(() => window.MeatwarePrimordial.snapshot().width === 844 && window.MeatwarePrimordial.snapshot().height === 390);
   const rotated = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
   assert.equal(rotated.width, 844);
   assert.equal(rotated.height, 390);
@@ -609,7 +610,7 @@ try {
   assert.equal(rotated.biomatter, 1);
   assert.equal(rotated.mineralDustPositions.length, 1);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.waitForTimeout(50);
+  await page.waitForFunction(() => window.MeatwarePrimordial.snapshot().width === 390 && window.MeatwarePrimordial.snapshot().height === 844);
   const canvas = await page.locator("#world").boundingBox();
   assert.equal(Math.round(canvas.width), 390);
   assert.equal(Math.round(canvas.height), 844);
