@@ -207,6 +207,20 @@ try {
   assert.ok(Math.abs(decomposed.trackedMatterMass - decaySource.trackedMatterMass) < 1e-9, "decomposition must conserve matter");
   assert.ok(Math.abs(decomposed.trackedEnergy - decaySource.trackedEnergy) < 1e-9, "decomposition must conserve chemical energy");
 
+  // Vapour uptake is shared proportionally instead of being exhausted by array-order winners.
+  const humiditySource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: false, vapourMass: 0.01, geothermalEnergy: 0,
+    dots: [
+      { x: 100, y: 100, r: 2, vx: 0, vy: 0, moisture: 0 },
+      { x: 140, y: 100, r: 2, vx: 0, vy: 0, moisture: 0 }
+    ],
+    lava: []
+  }));
+  await page.locator("#step").click();
+  const humidity = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.ok(Math.abs(humidity.moistureByDot[0] - humidity.moistureByDot[1]) < 1e-12, "equivalent particles must receive equal vapour shares");
+  assert.ok(Math.abs(humidity.moistureMass + humidity.vapourMass - humiditySource.moistureMass - humiditySource.vapourMass) < 1e-9, "vapour uptake must conserve atmospheric water mass");
+
   // Settled water pools merge with mass-weighted velocity and additive stored energy.
   const poolSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
     isolated: true, dots: [],
