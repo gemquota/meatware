@@ -101,6 +101,7 @@ try {
   assert.equal(collisionBefore.kineticEnergy, 2);
   await page.locator("#step").click();
   const collisionAfter = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  console.log("Collision fixture diagnostics", JSON.stringify({ before: collisionBefore, after: collisionAfter }));
   assert.equal(collisionAfter.dots, 2, "separating post-impact bodies must not merge");
   assert.ok(Math.abs(collisionAfter.totalMass - collisionBefore.totalMass) < 1e-9, "collision must conserve total dot mass");
   assert.ok(Math.abs(collisionAfter.momentumX - collisionBefore.momentumX) < 0.2, "isolated collision must conserve horizontal momentum within integration damping tolerance");
