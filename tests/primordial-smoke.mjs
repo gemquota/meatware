@@ -62,8 +62,9 @@ try {
   assert.equal(reset.waterDroplets, 0, "reset must clear all condensed water");
 
   // The first obsidian patch starts a fixed-rate lava rise; later patches must form at higher elevations.
-  const firstCrust = await page.evaluate(() => window.MeatwarePrimordial.formObsidian(145));
+  const firstCrust = await page.evaluate(() => window.MeatwarePrimordial.formObsidian(Number.NaN));
   assert.ok(firstCrust && firstCrust.points.length >= 8, "obsidian should form an irregular basin profile");
+  assert.ok(Number.isFinite(firstCrust.x) && firstCrust.points.every(point => Number.isFinite(point.x) && Number.isFinite(point.y)), "invalid formation coordinates must fall back to a finite basin profile");
   await page.waitForTimeout(1400);
   const risingLava = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
   assert.ok(risingLava.lavaRise > 0.1, "lava should begin rising at a fixed rate after first obsidian forms");
