@@ -552,6 +552,33 @@ try {
   await page.locator("#collapse").click();
   assert.ok(!(await page.locator("#drawer").evaluate(el => el.classList.contains("collapsed"))), "drawer must expand");
 
+  // Resizing must remap every ecology pool and the terrain profile without losing state.
+  await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    dots: [{ x: 80, y: 120, r: 2, vx: 0.1, vy: 0.2 }],
+    lava: [{ x: 200, y: 760, r: 3, mass: 9, vx: 0, vy: 0, heat: 0.5 }],
+    water: [{ x: 150, y: 680, r: 2, mass: 4, vx: 0.1, vy: 0, energy: 0.2 }],
+    biomatter: [{ x: 180, y: 700, r: 2, mass: 4, vx: 0, vy: 0, energy: 0.2 }],
+    mineralDust: [{ x: 220, y: 720, r: 1, mass: 1, vx: 0.1, vy: 0 }],
+    obsidianProfile: Array(34).fill(700),
+    obsidianMass: 10,
+    magmaMass: 20,
+    lavaSurface: 760
+  }));
+  await page.setViewportSize({ width: 844, height: 390 });
+  const rotated = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.equal(rotated.width, 844);
+  assert.equal(rotated.height, 390);
+  assert.equal(rotated.profileCells, Math.ceil(844 / 12) + 1, "terrain profile must be resampled to the new world width");
+  for (const pool of Object.values(rotated.poolPositions)) {
+    for (const particle of pool) {
+      assert.ok(particle.x >= 0 && particle.x <= 844 && particle.y >= 0 && particle.y <= 390, "all ecology pools must remain within the resized world");
+    }
+  }
+  assert.equal(rotated.water, 1);
+  assert.equal(rotated.biomatter, 1);
+  assert.equal(rotated.mineralDustPositions.length, 1);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(50);
   const canvas = await page.locator("#world").boundingBox();
   assert.equal(Math.round(canvas.width), 390);
   assert.equal(Math.round(canvas.height), 844);
