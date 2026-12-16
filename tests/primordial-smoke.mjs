@@ -134,6 +134,19 @@ try {
   assert.equal(organicTransfer.dots, 0, "organic conversion should consume its detritus source");
   assert.ok(Math.abs(organicTransfer.biomatterMass - (organicSource.totalMass + 1)) < 1e-9, "organic conversion must conserve transferred particle mass");
 
+  // The first crust event consumes finite magma and starts the lava rise.
+  const magmaSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true, lavaHeat: 0.98, crustTimer: 1.4, lavaSurface: 802, magmaMass: 100,
+    obsidianSurface: 884, dots: [], lava: [], water: []
+  }));
+  await page.locator("#step").click();
+  const crustFormation = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.ok(crustFormation.obsidianCells > 0, "cooled magma should form the first obsidian crust");
+  assert.equal(crustFormation.magmaMass, 0, "crust formation must consume the finite magma budget");
+  assert.ok(Math.abs(crustFormation.obsidianMass - 100) < 1e-8, "all consumed magma must appear as obsidian mass");
+  assert.equal(crustFormation.lavaRiseStarted, true, "the first crust must activate the rising lava surface");
+  assert.ok(Math.abs(crustFormation.trackedMatterMass - magmaSource.trackedMatterMass) < 1e-8, "magma-to-obsidian conversion must conserve matter");
+
   // Mineral weathering transfers mass from obsidian into a mobile fragment.
   const mineralSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
     isolated: true, lavaRiseStarted: true, mineralTimer: 6, obsidianSurface: 700, obsidianMass: 4,
