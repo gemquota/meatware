@@ -23,5 +23,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Validate JavaScript syntax
         run: node --check tests/primordial-smoke.mjs
+      - name: Validate inline simulation scripts
+        run: node scripts/check-inline-js.mjs
       - name: Run primordial browser smoke
         run: node tests/primordial-smoke.mjs
