@@ -57,16 +57,16 @@ function physics(dt){
  // Pass 2: integrate gravity and velocity.
  const g=fixtureIsolated?0:.006*gravity,time=tick*.0166667;
  for(const d of dots){d.age+=dt;d.heat=Math.max(0,d.heat-dt*.035);if(!fixtureIsolated&&vapourMass>0){const uptake=Math.min(vapourMass,Math.max(0,1.5-(d.moisture||0)),dt*(d.y<worldH*.28?.018:.002));d.moisture=(d.moisture||0)+uptake;vapourMass-=uptake}d.jetCooldown=Math.max(0,d.jetCooldown-dt);const passiveEnergy=Math.min(geothermalEnergy,Math.max(0,(1.5-d.energy)*d.mass),dt*(.02+d.heat*.004)*d.mass);d.energy+=passiveEnergy/Math.max(d.mass,1e-9);geothermalEnergy-=passiveEnergy;
-  const windX=fixtureIsolated?0:Math.sin(d.y*.009+time*.73)*.018+Math.sin(d.x*.004-time*.31)*.012,windY=fixtureIsolated?0:Math.cos(d.x*.006+time*.47)*.006;
-  let thermal=0;for(const l of lava){const dx=d.x-l.x,dy=d.y-l.y,rr=90+l.r*5;if(dx*dx+dy*dy<rr*rr)thermal=Math.max(thermal,Math.exp(-(dx*dx+dy*dy)/(rr*rr)))}
+  const windX=fixtureIsolated?0:Math.sin(d.y*.006+time*.41)*.014+Math.sin(d.x*.003-time*.23)*.009,windY=fixtureIsolated?0:Math.cos(d.x*.004+time*.29)*.004;
+  let thermal=0,plumeX=0,plumeY=0;for(const l of lava){const dx=d.x-l.x,dy=d.y-l.y,rr=110+l.r*7,dist2=dx*dx+dy*dy;if(dist2<rr*rr){const influence=Math.exp(-dist2/(rr*rr))*l.heat;thermal=Math.max(thermal,influence);const inv=1/Math.sqrt(dist2+64);plumeX+=(-dx*inv)*influence*.009;plumeY-=influence*(.012+Math.max(0,dy)*inv*.008)}}
   const gliding=d.units>=110,windSense=d.units>=80,thermalSense=d.units>=45;
   const buoyancy=fixtureIsolated?0:(.010+thermal*(thermalSense?(.026*d.genes.sensing):.014))/Math.sqrt(Math.max(1,d.units))*(gliding?1.28:1);
-  d.vx+=windX*(windSense?1.65:1);d.vy+=g-buoyancy+windY;d.vx*=gliding?.9992:.997;d.vy*=gliding?.998:.997;
+  const airResponse=1/Math.sqrt(Math.max(1,d.units));d.vx+=(windX+plumeX)*(windSense?1.65:1)*airResponse;d.vy+=g-buoyancy+windY+plumeY*airResponse;d.vx*=gliding?.9992:.997;d.vy*=gliding?.998:.997;
   const tier=d.units>=20?2:d.units>=10?1:0;
   if(!fixtureIsolated&&tier>0&&d.jetCooldown<=0&&d.energy>.08&&(d.vy>.12||d.y>worldH*.78)){
    const overdrive=d.units>=150&&d.energy>.72&&d.vy>.2?1.55:1;
    const power=(.14+Math.log2(d.units+1)*.04)*d.genes.thrust*overdrive;
-   const aim=tier>=2?clamp(-d.vx*d.genes.steering*(windSense?1.35:1),-.48,.48):0;
+   const aim=tier>=2?clamp((-d.vx-(windSense?windX*8:0))*d.genes.steering*(windSense?1.35:1),-.48,.48):0;
    d.vx+=Math.sin(aim)*power;d.vy-=Math.cos(aim)*power;const jetCost=Math.min(d.energy,power*(.06/d.genes.efficiency)*(overdrive>1?1.3:1));d.energy-=jetCost;dissipatedEnergy+=jetCost*d.mass;
    d.jetCooldown=d.genes.cooldown*(1+Math.sqrt(d.units)*.055)*(d.units>=60?.78:1)*(overdrive>1?1.25:1);
    d.jets++;totalJetBursts++;d.lastJet=aim;
@@ -112,13 +112,13 @@ function physics(dt){
  // Grey detritus acts as condensation nuclei in the cold upper atmosphere.
  if(lavaRiseStarted){for(const d of dots){if(!d.dead&&(d.moisture||0)>=1.2&&water.length<120){const mass=d.mass+(d.moisture||0);water.push({x:d.x,y:d.y,vx:d.vx*.18,vy:Math.max(0,d.vy*.15),r:Math.sqrt(mass)*1.2,mass,energy:d.energy*d.mass,age:0,settled:false});d.dead=true}}}
  // Condensed water falls slowly and collects on the irregular obsidian profile.
- for(const w of water){w.age+=dt;const wi=clamp(Math.floor(w.x/12),0,obsidianProfile.length-1),floor=obsidianProfile[wi]<worldH+30?obsidianProfile[wi]:worldH-2;if(!w.settled){w.vy=Math.min(1.8,w.vy+.0022);w.x+=w.vx;w.y+=w.vy;if(w.y+w.r>=floor){w.y=floor-w.r;w.vy=0;w.vx=0;w.settled=true}}else{const here=obsidianProfile[wi],left=wi>0?obsidianProfile[wi-1]:-Infinity,right=wi<obsidianProfile.length-1?obsidianProfile[wi+1]:-Infinity;if(left>here+1.2){w.x=Math.max(w.r,w.x-.12);w.settled=false}else if(right>here+1.2){w.x=Math.min(worldW-w.r,w.x+.12);w.settled=false}}}
+ for(const w of water){w.age+=dt;const wi=clamp(Math.floor(w.x/12),0,obsidianProfile.length-1),floor=obsidianProfile[wi]<worldH+30?obsidianProfile[wi]:worldH-2;if(!w.settled){w.vy=Math.min(1.8,w.vy+.0022);w.x+=w.vx;w.y+=w.vy;if(w.y+w.r>=floor){w.y=floor-w.r;w.vy=0;w.vx=0;w.settled=true}}else{const here=obsidianProfile[wi],left=wi>0?obsidianProfile[wi-1]:-Infinity,right=wi<obsidianProfile.length-1?obsidianProfile[wi+1]:-Infinity,dropLeft=left-here,dropRight=right-here,flow=Math.min(.8,.08+Math.sqrt(w.mass)*.018);if(dropLeft>1.2&&dropLeft>=dropRight){w.x=Math.max(w.r,w.x-flow);w.settled=false}else if(dropRight>1.2){w.x=Math.min(worldW-w.r,w.x+flow);w.settled=false}}}
  // Water slowly weathers obsidian. Mineral fragments are transported and later
  // either incorporated by aggregates or redeposited into the crust.
  mineralTimer+=dt;if(mineralTimer>=6&&mineralDust.length<36){const w=water.find(q=>q.settled);if(w){mineralTimer=0;const wi=clamp(Math.floor(w.x/12),0,obsidianProfile.length-1);if(obsidianProfile[wi]<worldH+30&&obsidianMass>=.4){obsidianProfile[wi]+=1;obsidianMass-=.4;mineralDust.push({x:w.x,y:w.y-1,vx:(rand()-.5)*.12,vy:-.08,r:.8,mass:.4,age:0,dead:false})}}}
  for(const m of mineralDust){m.age+=dt;m.vy+=.0018;m.x+=m.vx;m.y+=m.vy;const wi=clamp(Math.floor(m.x/12),0,obsidianProfile.length-1),floor=obsidianProfile[wi]<worldH+30?obsidianProfile[wi]:worldH-2;let absorbed=false;for(const d of dots){const dx=d.x-m.x,dy=d.y-m.y;if(dx*dx+dy*dy<(d.r+m.r)**2){const oldMass=d.mass;d.mass+=m.mass;d.energy=d.energy*oldMass/d.mass;d.r=Math.sqrt(d.mass);absorbed=true;break}}if(absorbed)m.dead=true;else if(m.y+m.r>=floor){const room=Math.max(0,obsidianProfile[wi]-worldH*.55),deposit=Math.min(m.mass,room*.4);if(deposit>0){obsidianProfile[wi]-=deposit/.4;obsidianMass+=deposit;m.mass-=deposit}if(m.mass<1e-8)m.dead=true;else{m.y=obsidianProfile[wi]-m.r;m.vy=0;m.vx=0}}}
  mineralDust=mineralDust.filter(m=>!m.dead);
- for(let i=0;i<water.length;i++){const a=water[i];if(a.dead)continue;for(let j=i+1;j<water.length;j++){const b=water[j];if(b.dead||!a.settled||!b.settled)continue;const dx=b.x-a.x,dy=b.y-a.y,rr=a.r+b.r+1;if(dx*dx+dy*dy<rr*rr){const mass=a.mass+b.mass;a.x=(a.x*a.mass+b.x*b.mass)/mass;a.y=Math.max(a.y,b.y);a.mass=mass;a.energy=(a.energy+b.energy);a.r=Math.sqrt(mass)*1.15;b.dead=true}}}
+ for(let i=0;i<water.length;i++){const a=water[i];if(a.dead)continue;for(let j=i+1;j<water.length;j++){const b=water[j];if(b.dead||!a.settled||!b.settled)continue;const dx=b.x-a.x,dy=b.y-a.y,rr=a.r+b.r+1;if(dx*dx+dy*dy<rr*rr){const mass=a.mass+b.mass;a.vx=(a.vx*a.mass+b.vx*b.mass)/mass;a.vy=(a.vy*a.mass+b.vy*b.mass)/mass;a.x=(a.x*a.mass+b.x*b.mass)/mass;a.y=(a.y*a.mass+b.y*b.mass)/mass;a.mass=mass;a.energy=(a.energy||0)+(b.energy||0);a.r=Math.sqrt(mass)*1.15;a.age=Math.min(a.age,b.age);b.dead=true}}}
  for(const w of water){if(!w.dead&&w.age>=900){vapourMass+=w.mass;vapourEnergy+=w.energy||0;w.dead=true}}water=water.filter(w=>!w.dead);
  dots=dots.filter(d=>!d.dead);for(const l of lava){if(l.age>=45||l.heat<=0){magmaMass+=l.mass||0;l.dead=true}}lava=lava.filter(l=>!l.dead&&l.mass>.01);
  fixtureIsolated=false;
