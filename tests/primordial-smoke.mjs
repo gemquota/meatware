@@ -15,6 +15,8 @@ try {
   assert.equal(initial.biomatter, 0, "startup must contain no organic matter");
   assert.equal(initial.obsidianCells, 0, "startup must contain no formed obsidian");
   assert.equal(initial.running, true, "simulation must auto-start");
+  assert.ok(Math.abs(Object.values(initial.matterPools).reduce((a, b) => a + b, 0) - initial.trackedMatterMass) < 1e-8, "matter pool breakdown must sum to the tracked total");
+  assert.ok(Math.abs(Object.values(initial.energyPools).reduce((a, b) => a + b, 0) - initial.trackedEnergy) < 1e-8, "energy pool breakdown must sum to the tracked total");
   assert.equal(initial.width, 390);
   assert.equal(initial.height, 844);
   assert.ok(initial.dots >= 150 && initial.dots <= 180, "seeded dot population should be present and may have begun accreting");
