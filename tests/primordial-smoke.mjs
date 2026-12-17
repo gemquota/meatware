@@ -673,6 +673,38 @@ try {
   assert.ok(highDpr.snapshot.minX >= 0 && highDpr.snapshot.maxX <= 390 && highDpr.snapshot.minY >= 0 && highDpr.snapshot.maxY <= 844);
   await highDprPage.close();
 
+  // Mixed-pool integration: run the coupled water, organic, mineral and lava
+  // transfers together and assert that no pool silently creates or loses matter/energy.
+  const integratedSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true, lavaRiseStarted: true, organicTimer: 1.5,
+    obsidianSurface: 701, obsidianMass: 3.6, magmaMass: 0,
+    dots: [
+      { x: 100, y: 680, r: 2, vx: 0, vy: 0, moisture: 0.8, energy: 0.7 },
+      { x: 250, y: 100, r: 2, vx: 0, vy: 0, moisture: 1.2, energy: 0.6 }
+    ],
+    lava: [{ x: 320, y: 500, r: 5, mass: 25, heat: 1, age: 44.98, vx: 0, vy: 0 }],
+    water: [{ x: 120, y: 699, r: 2, mass: 4, energy: 0.4, age: 899.98, settled: true, vx: 0, vy: 0 }],
+    biomatter: [{ x: 180, y: 700, r: 2, mass: 4, baseMass: 4, energy: 1.2, age: 89.98, vx: 0, vy: 0 }],
+    mineralDust: [{ x: 220, y: 700.5, r: 0.8, mass: 0.4, vx: 0, vy: 0 }]
+  }));
+  await page.evaluate(({ matter, energy }) => {
+    window.__integratedMatter = matter;
+    window.__integratedEnergy = energy;
+  }, { matter: integratedSource.trackedMatterMass, energy: integratedSource.trackedEnergy });
+  const integrated = await page.evaluate(() => {
+    let maxMatterDrift = 0, maxEnergyDrift = 0;
+    for (let i = 0; i < 120; i++) {
+      document.querySelector("#step").click();
+      const state = window.MeatwarePrimordial.snapshot();
+      maxMatterDrift = Math.max(maxMatterDrift, Math.abs(state.trackedMatterMass - window.__integratedMatter));
+      maxEnergyDrift = Math.max(maxEnergyDrift, Math.abs(state.trackedEnergy - window.__integratedEnergy));
+    }
+    return { maxMatterDrift, maxEnergyDrift, state: window.MeatwarePrimordial.snapshot() };
+  });
+  assert.ok(integrated.maxMatterDrift < 1e-7, "coupled ecology transfers must conserve matter across repeated ticks");
+  assert.ok(integrated.maxEnergyDrift < 1e-7, "coupled ecology transfers must conserve the tracked energy ledger across repeated ticks");
+  assert.ok(integrated.state.trackedMatterMass > 0 && Number.isFinite(integrated.state.trackedEnergy), "integrated ecology must remain numerically valid");
+
   assert.deepEqual(errors, [], "browser must not emit uncaught errors");
   console.log("Primordial browser smoke passed", JSON.stringify({ initial, moving, reset }));
 } finally {
