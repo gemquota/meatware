@@ -705,6 +705,36 @@ try {
   assert.ok(integrated.maxEnergyDrift < 1e-7, "coupled ecology transfers must conserve the tracked energy ledger across repeated ticks");
   assert.ok(integrated.state.trackedMatterMass > 0 && Number.isFinite(integrated.state.trackedEnergy), "integrated ecology must remain numerically valid");
 
+  // Long-horizon natural development: start from the actual seeded world, not fixtures.
+  await page.locator("#seed").evaluate(el => { el.value = "91731"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+  await page.locator("#reset").click();
+  const naturalStart = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.equal(naturalStart.water, 0);
+  assert.equal(naturalStart.biomatter, 0);
+  assert.equal(naturalStart.obsidianCells, 0);
+  let naturalMatterDrift = 0;
+  const naturalCheckpoints = [];
+  for (let i = 0; i < 20; i++) {
+    const state = await page.evaluate(() => window.MeatwarePrimordial.advance(600));
+    naturalMatterDrift = Math.max(naturalMatterDrift, Math.abs(state.trackedMatterMass - naturalStart.trackedMatterMass));
+    assert.ok(Number.isFinite(state.trackedMatterMass) && Number.isFinite(state.trackedEnergy), "natural development ledgers must remain finite");
+    assert.ok(state.trackedEnergy >= -1e-8, "natural development must not produce negative tracked energy");
+    for (const pool of Object.values(state.poolPositions)) {
+      for (const particle of pool) {
+        assert.ok(Number.isFinite(particle.x) && Number.isFinite(particle.y), "natural ecology positions must remain finite");
+        assert.ok(particle.x >= 0 && particle.x <= state.width && particle.y >= 0 && particle.y <= state.height, "natural ecology must remain inside world bounds");
+      }
+    }
+    naturalCheckpoints.push({ tick: state.tick, dots: state.dots, lava: state.lava, crust: state.obsidianCells, water: state.water, biomatter: state.biomatter, minerals: state.mineralDustPositions.length });
+  }
+  const naturalEnd = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.equal(naturalEnd.tick, 12000, "deterministic long-run advancement must execute the requested number of ticks");
+  assert.equal(naturalEnd.lavaRiseStarted, true, "the first naturally formed obsidian crust must activate lava rise");
+  assert.ok(naturalEnd.obsidianCells > 0 && naturalEnd.obsidianMass > 0, "the unassisted opening world must form an obsidian crust");
+  assert.ok(naturalMatterDrift < 1e-5, "natural geology and atmospheric transfers must conserve tracked matter over the long run");
+  assert.deepEqual(errors, [], "natural long-horizon development must not emit uncaught browser errors");
+  console.log("Natural long-horizon ecology", JSON.stringify({ naturalStart: { matter: naturalStart.trackedMatterMass, energy: naturalStart.trackedEnergy }, naturalEnd: { tick: naturalEnd.tick, crust: naturalEnd.obsidianCells, obsidianMass: naturalEnd.obsidianMass, water: naturalEnd.water, biomatter: naturalEnd.biomatter, mineralDust: naturalEnd.mineralDustPositions.length, matterDrift: naturalMatterDrift, energy: naturalEnd.trackedEnergy }, checkpoints: naturalCheckpoints }));
+
   assert.deepEqual(errors, [], "browser must not emit uncaught errors");
   console.log("Primordial browser smoke passed", JSON.stringify({ initial, moving, reset }));
 } finally {
