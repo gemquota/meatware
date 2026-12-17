@@ -1,4 +1,4 @@
-# Primordial ecology: 51 implementation increments
+# Primordial ecology: 52 implementation increments
 
 This is the execution record for the dots-and-lava branch. An increment is a distinct implementation, diagnostics, or verification change; this list is not a claim that the work is merged, deployed, or hardware-validated.
 
@@ -55,11 +55,14 @@ This is the execution record for the dots-and-lava branch. An increment is a dis
 49. Regression tests for organic hydration, decomposition and aggregation.
 50. CI syntax validation of the embedded browser simulation script.
 51. Mixed-pool integration regression: 120 repeated ticks across detritus, lava, water, organic matter and mineral fragments, with matter and tracked-energy conservation checked after every tick.
+52. Deterministic 12,000-tick natural-start regression, with world-bound checks across every pool, long-run matter/energy ledger checks, and verification that the first obsidian crust and initial water form without fixtures. Fixed two defects exposed by the run: fresh eruptions spawned below the world, and dot accretion averaged carried moisture instead of conserving its mass.
 
 ## Verification boundary
 
 - The changes are on `aerial-aggregate-evolution` and PR #18.
-- Rust validation and Chromium browser verification passed on `cf8b51cce7cbb60311bda35dc1ee859f18988a4a` (2026-12-17), including the 120-tick mixed-pool conservation regression.
+- Rust validation and Chromium browser verification passed on `d141fd3b76730624eaef4979597f4ea647995ca0` (2026-12-17). The browser run includes a 120-tick mixed-pool conservation regression and a deterministic 12,000-tick natural-start run. The natural run formed 29 obsidian profile cells and one water droplet; tracked matter drift was `4.93e-10` and tracked energy remained finite and non-negative.
+- The long-run test also exposed a genuine moisture-accounting bug during aggregate accretion; merging now sums carried moisture instead of averaging it away. Fresh lava eruptions now spawn at the world floor rather than below the visible world.
+- This is not yet evidence of a self-sustaining ecology: by the end of the 12,000-tick run, all free detritus had been converted or consumed, with no organic or mineral pool established. Long-horizon population persistence remains the next unresolved problem.
 - Earlier failing runs exposed and helped fix a thermal-state ordering bug, incorrect isolated-fixture drag, and momentum transfer gaps; the latest full browser smoke is green.
 - No Moto g57 hardware benchmark has been run.
 - PR #18 remains draft, open, unmerged and undeployed.
