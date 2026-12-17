@@ -722,7 +722,7 @@ try {
     for (const pool of Object.values(state.poolPositions)) {
       for (const particle of pool) {
         assert.ok(Number.isFinite(particle.x) && Number.isFinite(particle.y), "natural ecology positions must remain finite");
-        assert.ok(particle.x >= 0 && particle.x <= state.width && particle.y >= 0 && particle.y <= state.height, "natural ecology must remain inside world bounds");
+        assert.ok(particle.x >= 0 && particle.x <= state.width && particle.y >= 0 && particle.y <= state.height, `natural ecology ${pool} escaped world bounds: ${JSON.stringify({ particle, width: state.width, height: state.height, tick: state.tick })}`);
       }
     }
     naturalCheckpoints.push({ tick: state.tick, dots: state.dots, lava: state.lava, crust: state.obsidianCells, water: state.water, biomatter: state.biomatter, minerals: state.mineralDustPositions.length });
