@@ -728,7 +728,7 @@ try {
     naturalCheckpoints.push({ tick: state.tick, dots: state.dots, lava: state.lava, crust: state.obsidianCells, water: state.water, biomatter: state.biomatter, minerals: state.mineralDustPositions.length });
   }
   const naturalEnd = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
-  assert.equal(naturalEnd.tick, 12000, "deterministic long-run advancement must execute the requested number of ticks");
+  assert.equal(naturalEnd.tick - naturalStart.tick, 12000, "deterministic long-run advancement must execute the requested number of ticks");
   assert.equal(naturalEnd.lavaRiseStarted, true, "the first naturally formed obsidian crust must activate lava rise");
   assert.ok(naturalEnd.obsidianCells > 0 && naturalEnd.obsidianMass > 0, "the unassisted opening world must form an obsidian crust");
   assert.ok(naturalMatterDrift < 1e-5, `natural geology and atmospheric transfers drifted matter by ${naturalMatterDrift}; start=${JSON.stringify(naturalStart.matterPools)} end=${JSON.stringify(naturalEnd.matterPools)}`);
