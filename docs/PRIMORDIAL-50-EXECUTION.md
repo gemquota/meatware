@@ -1,4 +1,4 @@
-# Primordial ecology: 50 implementation increments
+# Primordial ecology: 51 implementation increments
 
 This is the execution record for the dots-and-lava branch. An increment is a distinct implementation, diagnostics, or verification change; this list is not a claim that the work is merged, deployed, or hardware-validated.
 
@@ -54,11 +54,12 @@ This is the execution record for the dots-and-lava branch. An increment is a dis
 48. Regression tests for mineral transport, weathering and aggregation.
 49. Regression tests for organic hydration, decomposition and aggregation.
 50. CI syntax validation of the embedded browser simulation script.
+51. Mixed-pool integration regression: 120 repeated ticks across detritus, lava, water, organic matter and mineral fragments, with matter and tracked-energy conservation checked after every tick.
 
 ## Verification boundary
 
 - The changes are on `aerial-aggregate-evolution` and PR #18.
-- Rust validation and Chromium browser verification both passed on branch head `a0380dda4d0dd01f340e8f05476546a968bef51e` (2026-12-16).
+- Rust validation and Chromium browser verification passed on `cf8b51cce7cbb60311bda35dc1ee859f18988a4a` (2026-12-17), including the 120-tick mixed-pool conservation regression.
 - Earlier failing runs exposed and helped fix a thermal-state ordering bug, incorrect isolated-fixture drag, and momentum transfer gaps; the latest full browser smoke is green.
 - No Moto g57 hardware benchmark has been run.
 - PR #18 remains draft, open, unmerged and undeployed.
