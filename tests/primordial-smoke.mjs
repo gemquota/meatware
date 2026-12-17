@@ -719,10 +719,10 @@ try {
     naturalMatterDrift = Math.max(naturalMatterDrift, Math.abs(state.trackedMatterMass - naturalStart.trackedMatterMass));
     assert.ok(Number.isFinite(state.trackedMatterMass) && Number.isFinite(state.trackedEnergy), "natural development ledgers must remain finite");
     assert.ok(state.trackedEnergy >= -1e-8, "natural development must not produce negative tracked energy");
-    for (const pool of Object.values(state.poolPositions)) {
+    for (const [poolName, pool] of Object.entries(state.poolPositions)) {
       for (const particle of pool) {
         assert.ok(Number.isFinite(particle.x) && Number.isFinite(particle.y), "natural ecology positions must remain finite");
-        assert.ok(particle.x >= 0 && particle.x <= state.width && particle.y >= 0 && particle.y <= state.height, `natural ecology ${pool} escaped world bounds: ${JSON.stringify({ particle, width: state.width, height: state.height, tick: state.tick })}`);
+        assert.ok(particle.x >= 0 && particle.x <= state.width && particle.y >= 0 && particle.y <= state.height, `natural ecology ${poolName} escaped world bounds: ${JSON.stringify({ particle, width: state.width, height: state.height, tick: state.tick })}`);
       }
     }
     naturalCheckpoints.push({ tick: state.tick, dots: state.dots, lava: state.lava, crust: state.obsidianCells, water: state.water, biomatter: state.biomatter, minerals: state.mineralDustPositions.length });
