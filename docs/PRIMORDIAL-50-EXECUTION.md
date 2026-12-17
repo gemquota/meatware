@@ -58,7 +58,7 @@ This is the execution record for the dots-and-lava branch. An increment is a dis
 ## Verification boundary
 
 - The changes are on `aerial-aggregate-evolution` and PR #18.
-- Rust validation and Chromium browser verification both passed on the latest branch head (`10930f4`).
+- Rust validation and Chromium browser verification both passed on branch head `a0380dda4d0dd01f340e8f05476546a968bef51e` (2026-12-16).
 - Earlier failing runs exposed and helped fix a thermal-state ordering bug, incorrect isolated-fixture drag, and momentum transfer gaps; the latest full browser smoke is green.
 - No Moto g57 hardware benchmark has been run.
 - PR #18 remains draft, open, unmerged and undeployed.
