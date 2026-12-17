@@ -731,7 +731,7 @@ try {
   assert.equal(naturalEnd.tick, 12000, "deterministic long-run advancement must execute the requested number of ticks");
   assert.equal(naturalEnd.lavaRiseStarted, true, "the first naturally formed obsidian crust must activate lava rise");
   assert.ok(naturalEnd.obsidianCells > 0 && naturalEnd.obsidianMass > 0, "the unassisted opening world must form an obsidian crust");
-  assert.ok(naturalMatterDrift < 1e-5, "natural geology and atmospheric transfers must conserve tracked matter over the long run");
+  assert.ok(naturalMatterDrift < 1e-5, `natural geology and atmospheric transfers drifted matter by ${naturalMatterDrift}; start=${JSON.stringify(naturalStart.matterPools)} end=${JSON.stringify(naturalEnd.matterPools)}`);
   assert.deepEqual(errors, [], "natural long-horizon development must not emit uncaught browser errors");
   console.log("Natural long-horizon ecology", JSON.stringify({ naturalStart: { matter: naturalStart.trackedMatterMass, energy: naturalStart.trackedEnergy }, naturalEnd: { tick: naturalEnd.tick, crust: naturalEnd.obsidianCells, obsidianMass: naturalEnd.obsidianMass, water: naturalEnd.water, biomatter: naturalEnd.biomatter, mineralDust: naturalEnd.mineralDustPositions.length, matterDrift: naturalMatterDrift, energy: naturalEnd.trackedEnergy }, checkpoints: naturalCheckpoints }));
 
