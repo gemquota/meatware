@@ -22,14 +22,14 @@ header{position:absolute;z-index:2;top:0;left:0;right:0;padding:14px 16px;displa
 const canvas=document.getElementById('world'),ctx=canvas.getContext('2d'),$=id=>document.getElementById(id);
 const TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 /* Environmental coordinates are model-derived, never fixed viewport bands. */
-const ATMOSPHERE_SCALE_HEIGHT_FACTOR=.022;
+const ATMOSPHERE_SCALE_HEIGHT_FACTOR=.022,ATMOSPHERE_DENSITY_LUT=Array.from({length:257},(_,i)=>.55+.65*Math.exp(-(i/256)/.7));
 let soilProfile=[],sedimentProfile=[],soilMass=0,sedimentMass=0,soilEnergy=0,layersVisible=false;
 function atmosphereModel(surfaceY=worldH){const H=clamp(worldH*ATMOSPHERE_SCALE_HEIGHT_FACTOR,8,22);return {scaleHeight:H,tropopause:2*H,stratopause:4*H,mesopause:7*H,thermopause:14*H,upperStart:7*H,exobase:14*H,surfaceY}}
 function rockSurfaceAt(x){const i=clamp(Math.floor(x/12),0,Math.max(0,obsidianProfile.length-1));return obsidianProfile[i]<worldH+30?obsidianProfile[i]:worldH-2}
 function surfaceAt(x){const i=clamp(Math.floor(x/12),0,Math.max(0,obsidianProfile.length-1));return rockSurfaceAt(x)-(sedimentProfile[i]||0)-(soilProfile[i]||0)}
 function atmosphericAltitude(x,y){return Math.max(0,rockSurfaceAt(x)-y)}
 function atmosphericLayerAt(x,y){const h=atmosphericAltitude(x,y),H=clamp(worldH*ATMOSPHERE_SCALE_HEIGHT_FACTOR,8,22);return h<2*H?'troposphere':h<4*H?'stratosphere':h<7*H?'mesosphere':h<14*H?'thermosphere':'exosphere'}
-function airDensityAt(x,y){return .55+.65*Math.exp(-atmosphericAltitude(x,y)/Math.max(1,worldH*.7))}
+function airDensityAt(x,y){const q=clamp(Math.floor(atmosphericAltitude(x,y)/Math.max(1,worldH)*256),0,256);return ATMOSPHERE_DENSITY_LUT[q]}
 function atmosphereAt(x,y){const a=atmosphereModel(rockSurfaceAt(x)),altitude=atmosphericAltitude(x,y);return {...a,altitude,layer:atmosphericLayerAt(x,y),density:airDensityAt(x,y)}}
 function detritusSpawnY(x){const a=atmosphereModel(rockSurfaceAt(x)),span=Math.max(1,a.surfaceY-a.upperStart),start=a.upperStart+span*2/3;return clamp(a.surfaceY-(start+rand()*span/3),.5,worldH-1)}
 function oceanPelagicZone(depth,maxDepth){const d=Math.max(0,depth),z=Math.max(1,maxDepth);if(d<Math.min(200,z))return 'epipelagic';if(d<Math.min(1000,z))return 'mesopelagic';if(d<Math.min(4000,z))return 'bathypelagic';if(d<Math.min(6000,z))return 'abyssopelagic';return 'hadalpelagic'}
@@ -56,7 +56,7 @@ function physics(dt){
  /* Water forms by condensation on grey detritus; no free droplets are spawned. */
  const cell=80,key=(x,y)=>Math.floor(x/cell)+':'+Math.floor(y/cell);
  const buildGrid=items=>{const g=new Map();for(let i=0;i<items.length;i++){const p=items[i],k=key(p.x,p.y);if(!g.has(k))g.set(k,[]);g.get(k).push(i)}return g};
- const atmosphereScale=clamp(worldH*ATMOSPHERE_SCALE_HEIGHT_FACTOR,8,22);for(const d of dots){const altitude=atmosphericAltitude(d.x,d.y);d._airDensity=.55+.65*Math.exp(-altitude/Math.max(1,worldH*.7));d._airLayer=altitude<2*atmosphereScale?'troposphere':altitude<4*atmosphereScale?'stratosphere':altitude<7*atmosphereScale?'mesosphere':altitude<14*atmosphereScale?'thermosphere':'exosphere'}const vapourBudget=fixtureIsolated?0:vapourMass;let vapourDemand=0;if(vapourBudget>0)for(const d of dots)vapourDemand+=Math.min(Math.max(0,1.5-(d.moisture||0)),dt*(d._airLayer==='mesosphere'?.018:.002));const vapourShare=vapourDemand>0?Math.min(1,vapourBudget/vapourDemand):0;let maxRadius=0;for(const d of dots)maxRadius=Math.max(maxRadius,d.r);
+ const atmosphereScale=clamp(worldH*ATMOSPHERE_SCALE_HEIGHT_FACTOR,8,22);for(const d of dots){const altitude=atmosphericAltitude(d.x,d.y);d._airDensity=ATMOSPHERE_DENSITY_LUT[clamp(Math.floor(altitude/Math.max(1,worldH)*256),0,256)];d._airLayer=altitude<2*atmosphereScale?'troposphere':altitude<4*atmosphereScale?'stratosphere':altitude<7*atmosphereScale?'mesosphere':altitude<14*atmosphereScale?'thermosphere':'exosphere'}const vapourBudget=fixtureIsolated?0:vapourMass;let vapourDemand=0;if(vapourBudget>0)for(const d of dots)vapourDemand+=Math.min(Math.max(0,1.5-(d.moisture||0)),dt*(d._airLayer==='mesosphere'?.018:.002));const vapourShare=vapourDemand>0?Math.min(1,vapourBudget/vapourDemand):0;let maxRadius=0;for(const d of dots)maxRadius=Math.max(maxRadius,d.r);
  // Pass 1: attraction only. Positions stay fixed while this broadphase is traversed.
  let grid=buildGrid(dots);const G=fixtureIsolated?0:.16,soft2=144,range2=260*260;
  const reach=Math.ceil(260/cell);
