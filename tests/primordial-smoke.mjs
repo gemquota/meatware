@@ -613,7 +613,7 @@ try {
     assert.ok(sample.dots >= target * 0.6 && sample.dots <= target, "population should remain bounded near the selected target during accretion");
     assert.ok(sample.physicsSamples > 0 && Number.isFinite(sample.physicsAvgMs) && Number.isFinite(sample.physicsMaxMs), "physics timing diagnostics must be populated");
     assert.ok(Number.isFinite(sample.totalMass) && Number.isFinite(sample.momentumX) && Number.isFinite(sample.momentumY), "mass and momentum diagnostics must be finite");
-    assert.ok(sample.physicsAvgMs < 10, "average physics step should stay below 10ms on the CI reference runner");
+    assert.ok(sample.physicsAvgMs < 10, `average physics step should stay below 10ms on the CI reference runner; target=${target}, measured=${sample.physicsAvgMs.toFixed(2)}ms`);
     benchmark.push({ target, dots: sample.dots, fps: await page.locator("#fps").textContent(), physicsAvgMs: sample.physicsAvgMs, physicsMaxMs: sample.physicsMaxMs, droppedSteps: sample.droppedSteps });
     if (target === 500) load500 = sample;
   }
