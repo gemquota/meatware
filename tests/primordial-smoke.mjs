@@ -74,7 +74,9 @@ try {
   assert.equal(seededA.tick, 0);
   assert.equal(seededA.dots, 180);
   assert.equal(seededA.lava, 14);
-  assert.ok(seededA.poolPositions.dots.length === 180 && seededA.poolPositions.dots.every(dot => dot.y >= 0 && dot.y <= seededA.height * 0.1), "all initial detritus must spawn within the upper third of the defined upper-atmosphere layer (top 10% of world height)");
+  assert.deepEqual(seededA.atmosphere.layers, ["troposphere", "stratosphere", "mesosphere", "thermosphere", "exosphere"], "the atmospheric model must expose the five physical layers");
+  assert.ok(seededA.atmosphere.spawnBandTop > 0 && seededA.atmosphere.spawnBandTop < seededA.height, "the upper-atmosphere spawn boundary must come from the atmospheric profile");
+  assert.ok(seededA.poolPositions.dots.length === 180 && seededA.poolPositions.dots.every(dot => dot.y >= 0 && dot.y <= seededA.atmosphere.spawnBandTop), "initial detritus must spawn in the upper third of the model-defined upper atmosphere");
   await page.locator("#reset").click();
   const seededB = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
   assert.equal(seededB.stateHash, seededA.stateHash, "reset with the same seed must reproduce identical dot and lava states");
@@ -243,7 +245,8 @@ try {
   assert.equal(decomposed.biomatter, 0, "expired organic matter should decompose");
   assert.equal(decomposed.dots, 1, "decomposition should return matter to the detritus pool");
   assert.ok(Math.abs(decomposed.trackedMatterMass - decaySource.trackedMatterMass) < 1e-9, "decomposition must conserve matter");
-  assert.ok(Math.abs(decomposed.trackedEnergy - decaySource.trackedEnergy) < 1e-9, "decomposition must conserve chemical energy");
+  assert.ok(decomposed.soilMass > 0, "decomposed organic matter must contribute to an organic soil horizon");
+  assert.ok(Math.abs(decomposed.trackedEnergy - decaySource.trackedEnergy) < 1e-9, "decomposition must conserve chemical energy including soil energy");
 
   // Energy-density caps must move excess into the explicit dissipated pool, not delete it.
   const richFoodSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
@@ -560,8 +563,9 @@ try {
   }));
   await page.locator("#step").click();
   const mineralRedeposition = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
-  assert.ok(Math.abs(mineralRedeposition.obsidianMass - 4) < 1e-9, "redeposition must return fragment mass to the crust");
-  assert.ok(Math.abs(mineralRedeposition.mineralDustMass) < 1e-9, "redeposited fragments must leave the mobile mineral pool");
+  assert.ok(Math.abs(mineralRedeposition.obsidianMass - 3.6) < 1e-9, "sediment deposition must not silently add mass back into bedrock");
+  assert.ok(Math.abs(mineralRedeposition.sedimentMass - 0.4) < 1e-9, "mineral fragments must become a sediment layer on the substrate");
+  assert.ok(Math.abs(mineralRedeposition.mineralDustMass) < 1e-9, "deposited fragments must leave the mobile mineral pool");
   assert.ok(Math.abs(mineralRedeposition.trackedMatterMass - redepositSource.trackedMatterMass) < 1e-9, "redeposition must conserve tracked matter");
 
   const bareSubstrateSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
@@ -571,8 +575,8 @@ try {
   }));
   await page.locator("#step").click();
   const bareSubstrate = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
-  assert.ok(bareSubstrate.obsidianCells > 0, "redeposited mineral grains should establish a visible crust on bare substrate");
-  assert.ok(Math.abs(bareSubstrate.obsidianMass - 0.4) < 1e-9, "new crust must receive the mineral grain's full mass");
+  assert.ok(bareSubstrate.sedimentMass > 0, "mineral grains should establish a sediment deposit on bare substrate");
+  assert.ok(Math.abs(bareSubstrate.sedimentMass - 0.4) < 1e-9, "new sediment must receive the mineral grain's full mass");
   assert.ok(Math.abs(bareSubstrate.trackedMatterMass - bareSubstrateSource.trackedMatterMass) < 1e-9, "bare-substrate crust formation must conserve matter");
 
   await page.locator("#pause").click(); // Resume after controlled fixture steps.
@@ -629,6 +633,10 @@ try {
   assert.ok(await page.locator("#drawer").evaluate(el => el.classList.contains("collapsed")), "drawer must minimise");
   await page.locator("#collapse").click();
   assert.ok(!(await page.locator("#drawer").evaluate(el => el.classList.contains("collapsed"))), "drawer must expand");
+  assert.equal(await page.locator("#layers").textContent(), "LAYERS: OFF", "environmental strata must be hidden on first launch");
+  await page.locator("#layers").click();
+  assert.equal(await page.locator("#layers").textContent(), "LAYERS: ON", "environmental layer inspection must be user-toggleable");
+  await page.locator("#layers").click();
 
   // Resizing must remap every ecology pool and the terrain profile without losing state.
   const resizeSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
@@ -658,6 +666,8 @@ try {
   }
   assert.equal(rotated.water, 1);
   assert.equal(rotated.biomatter, 1);
+  assert.equal(rotated.geology.soilThickness.length, Math.ceil(844 / 12) + 1);
+  assert.equal(rotated.geology.sedimentThickness.length, Math.ceil(844 / 12) + 1);
   assert.equal(rotated.mineralDustPositions.length, 1);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForFunction(() => window.MeatwarePrimordial.snapshot().width === 390 && window.MeatwarePrimordial.snapshot().height === 844);
