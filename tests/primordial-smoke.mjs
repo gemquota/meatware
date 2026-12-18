@@ -74,6 +74,7 @@ try {
   assert.equal(seededA.tick, 0);
   assert.equal(seededA.dots, 180);
   assert.equal(seededA.lava, 14);
+  assert.ok(seededA.poolPositions.dots.length === 180 && seededA.poolPositions.dots.every(dot => dot.y >= 0 && dot.y <= seededA.height * 0.1), "all initial detritus must spawn within the upper third of the defined upper-atmosphere layer (top 10% of world height)");
   await page.locator("#reset").click();
   const seededB = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
   assert.equal(seededB.stateHash, seededA.stateHash, "reset with the same seed must reproduce identical dot and lava states");
