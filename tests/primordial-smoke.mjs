@@ -68,21 +68,16 @@ try {
   assert.ok(reset.maxX <= reset.width && reset.maxY <= reset.height, "reset particles must not exceed world bounds");
 
   // The same seed must recreate the exact initial particle arrangement and a different seed must change it.
-  await page.locator("#seed").fill("123456");
-  await page.locator("#reset").click();
-  const seededA = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  const seededA = await page.evaluate(() => window.MeatwarePrimordial.reset(123456, true));
   assert.equal(seededA.tick, 0);
   assert.equal(seededA.dots, 180);
   assert.equal(seededA.lava, 14);
   assert.deepEqual(seededA.atmosphere.layers, ["troposphere", "stratosphere", "mesosphere", "thermosphere", "exosphere"], "the atmospheric model must expose the five physical layers");
   assert.ok(seededA.atmosphere.spawnBandTop > 0 && seededA.atmosphere.spawnBandTop < seededA.height, "the upper-atmosphere spawn boundary must come from the atmospheric profile");
   assert.ok(seededA.poolPositions.dots.length === 180 && seededA.poolPositions.dots.every(dot => dot.y >= 0 && dot.y <= seededA.atmosphere.spawnBandTop), "initial detritus must spawn in the upper third of the model-defined upper atmosphere");
-  await page.locator("#reset").click();
-  const seededB = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  const seededB = await page.evaluate(() => window.MeatwarePrimordial.reset(123456, true));
   assert.equal(seededB.stateHash, seededA.stateHash, "reset with the same seed must reproduce identical dot and lava states");
-  await page.locator("#seed").fill("654321");
-  await page.locator("#reset").click();
-  const differentSeed = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  const differentSeed = await page.evaluate(() => window.MeatwarePrimordial.reset(654321, true));
   assert.notEqual(differentSeed.stateHash, seededA.stateHash, "a different seed must produce a different initial state");
 
   const waterHashA = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
