@@ -1,7 +1,7 @@
 name: Primordial dots-and-lava browser verification
 on:
   pull_request:
-    branches: [abyssal-world-fit-gravity]
+    branches: [abyssal-world-fit-gravity, main]
   push:
     branches: [hydra-dots-lava-core]
     paths:
