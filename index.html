@@ -141,8 +141,7 @@ function physics(dt){
   for(const l of lava){if(l.dead)continue;const dx=w.x-l.x,dy=w.y-l.y,rr=w.r+l.r;
    if(dx*dx+dy*dy<=rr*rr){
     const lavaMass=Math.max(0,l.mass??l.r*l.r),wi=clamp(Math.floor(l.x/12),0,obsidianProfile.length-1);
-    if(lavaMass>0){const patchDepth=Math.max(2,Math.sqrt(lavaMass)*.9),surface=Math.max(0,l.y-l.r*.35);obsidianProfile[wi]=Math.min(obsidianProfile[wi],surface);obsidianMass+=lavaMass;}
-    magmaMass=Math.max(0,magmaMass-lavaMass);l.mass=0;l.r=0;l.heat=0;l.dead=true;
+    if(lavaMass>0){const surface=Math.max(0,l.y-l.r*.35);obsidianProfile[wi]=Math.min(obsidianProfile[wi],surface);obsidianMass+=lavaMass;}l.mass=0;l.r=0;l.heat=0;l.dead=true;
     vapourMass+=(w.mass||0);vapourEnergy+=(w.energy||0);w.mass=0;w.r=0;w.dead=true;quenched=true;break;
    }
   }
@@ -150,7 +149,14 @@ function physics(dt){
   const minX=Math.min(w.r,worldW/2),maxX=Math.max(worldW-w.r,worldW/2),minY=Math.min(w.r,worldH/2);
   if(w.x<minX){w.x=minX;w.vx=Math.abs(w.vx)*.25}else if(w.x>maxX){w.x=maxX;w.vx=-Math.abs(w.vx)*.25}
   if(w.y<minY){w.y=minY;w.vy=Math.abs(w.vy)*.25}
-  const wi=clamp(Math.floor(w.x/12),0,obsidianProfile.length-1),floor=surfaceAt(w.x);
+  const wi=clamp(Math.floor(w.x/12),0,obsidianProfile.length-1);
+  // The continuous molten reservoir is also a contact surface, not just a background gradient.
+  if(magmaMass>.4&&w.y+w.r>=lavaSurface){
+   const solidMass=Math.min(magmaMass,Math.max(.4,(w.mass||0)*.4)),patchDepth=Math.max(2,Math.sqrt(solidMass)*.9);
+   magmaMass-=solidMass;obsidianMass+=solidMass;obsidianProfile[wi]=Math.min(obsidianProfile[wi],Math.max(0,lavaSurface-patchDepth));lavaRiseStarted=true;
+   vapourMass+=(w.mass||0);vapourEnergy+=(w.energy||0);w.mass=0;w.r=0;w.dead=true;continue;
+  }
+  const floor=surfaceAt(w.x);
   if(!w.settled){if(!fixtureIsolated){w.vx+=Math.sin(w.y*.006+time*.41)*.014*.12;w.vy+=Math.cos(w.x*.004+time*.29)*.004*.08}
    w.vy=Math.min(1.8,w.vy+(fixtureIsolated?0:.0022));w.vx*=fixtureIsolated?1:.985;w.x+=w.vx;w.y+=w.vy;
    if(w.x<minX){w.x=minX;w.vx=Math.abs(w.vx)*.25}else if(w.x>maxX){w.x=maxX;w.vx=-Math.abs(w.vx)*.25}
