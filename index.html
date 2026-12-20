@@ -126,10 +126,41 @@ function physics(dt){
   for(let i=0;i<biomatter.length;i++){const a=biomatter[i];if(a.dead)continue;for(let j=i+1;j<biomatter.length;j++){const b=biomatter[j];if(b.dead)continue;const dx=b.x-a.x,dy=b.y-a.y,rr=a.r+b.r;if(dx*dx+dy*dy<rr*rr){const baseMassA=a.baseMass??a.mass,baseMassB=b.baseMass??b.mass,mass=a.mass+b.mass;a.x=(a.x*a.mass+b.x*b.mass)/mass;a.y=(a.y*a.mass+b.y*b.mass)/mass;a.vx=(a.vx*a.mass+b.vx*b.mass)/mass;a.vy=(a.vy*a.mass+b.vy*b.mass)/mass;a.energy=(a.energy||0)+(b.energy||0);a.mass=mass;a.baseMass=baseMassA+baseMassB;a.r=Math.sqrt(mass);a.age=Math.min(a.age,b.age);b.dead=true}}}
  for(const d of dots){if(d.units<30)continue;for(const food of biomatter){if(food.dead)continue;const dx=d.x-food.x,dy=d.y-food.y;if(dx*dx+dy*dy<(d.r+food.r+3)**2){food.dead=true;const oldMass=d.mass,incomingMass=food.mass||food.r*food.r,newMass=oldMass+incomingMass;const incomingEnergy=d.energy*oldMass+(food.energy||0),energyDensity=incomingEnergy/newMass;d.energy=clamp(energyDensity,0,1.5);dissipatedEnergy+=Math.max(0,energyDensity-1.5)*newMass;d.vx=(d.vx*oldMass+food.vx*incomingMass)/newMass;d.vy=(d.vy*oldMass+food.vy*incomingMass)/newMass;d.mass=newMass;d.r=Math.sqrt(d.mass);d.units+=Math.max(1,Math.floor(incomingMass/2))}}}
  for(const f of biomatter){if(!f.dead&&f.age>=90){const i=clamp(Math.floor(f.x/12),0,soilProfile.length-1),soilShare=f.mass*.1;soilMass+=soilShare;soilEnergy+=(f.energy||0)*.1;soilProfile[i]+=soilShare*1.5;const d=makeDot(f.x,clamp(f.y,0,worldH));d.mass=f.mass-soilShare;d.r=Math.sqrt(d.mass);d.vx=f.vx;d.vy=f.vy;d.units=Math.max(1,Math.floor(d.mass/2));const energyDensity=((f.energy||0)*.9)/Math.max(d.mass,1e-9);d.energy=clamp(energyDensity,0,1.5);dissipatedEnergy+=Math.max(0,energyDensity-1.5)*d.mass;dots.push(d);f.dead=true}}biomatter=biomatter.filter(f=>!f.dead);
- // Grey detritus acts as condensation nuclei in the cold upper atmosphere.
- if(lavaRiseStarted){for(const d of dots){if(!d.dead&&(d.moisture||0)>=1.2&&water.length<120){const mass=d.mass+(d.moisture||0);water.push({x:d.x,y:d.y,vx:d.vx*d.mass/mass,vy:d.vy*d.mass/mass,r:Math.sqrt(mass)*1.2,mass,energy:d.energy*d.mass,age:0,settled:false});d.dead=true}}}
- // Condensed water falls slowly and collects on the irregular obsidian profile.
- for(const w of water){w.age+=dt;let nearHeat=0;for(const l of lava){const dx=w.x-l.x,dy=w.y-l.y,rr=100+l.r*4;if(dx*dx+dy*dy<rr*rr)nearHeat=Math.max(nearHeat,l.heat*Math.exp(-(dx*dx+dy*dy)/(rr*rr)))}if(nearHeat>0&&w.mass>0){const evaporated=Math.min(w.mass,dt*.25*nearHeat*Math.min(3,1/Math.sqrt(Math.max(.1,w.mass))));const energyShare=(w.energy||0)*(evaporated/w.mass);w.mass-=evaporated;w.energy=Math.max(0,(w.energy||0)-energyShare);w.r=Math.sqrt(Math.max(0,w.mass))*1.15;vapourMass+=evaporated;vapourEnergy+=energyShare;if(w.mass<1e-8)w.dead=true}const minX=Math.min(w.r,worldW/2),maxX=Math.max(worldW-w.r,worldW/2),minY=Math.min(w.r,worldH/2);if(w.x<minX){w.x=minX;w.vx=Math.abs(w.vx)*.25}else if(w.x>maxX){w.x=maxX;w.vx=-Math.abs(w.vx)*.25}if(w.y<minY){w.y=minY;w.vy=Math.abs(w.vy)*.25}const wi=clamp(Math.floor(w.x/12),0,obsidianProfile.length-1),floor=surfaceAt(w.x);if(!w.settled){if(!fixtureIsolated){w.vx+=Math.sin(w.y*.006+time*.41)*.014*.12;w.vy+=Math.cos(w.x*.004+time*.29)*.004*.08}w.vy=Math.min(1.8,w.vy+(fixtureIsolated?0:.0022));w.vx*=fixtureIsolated?1:.985;w.x+=w.vx;w.y+=w.vy;if(w.x<minX){w.x=minX;w.vx=Math.abs(w.vx)*.25}else if(w.x>maxX){w.x=maxX;w.vx=-Math.abs(w.vx)*.25}if(w.y<minY){w.y=minY;w.vy=Math.abs(w.vy)*.25}if(w.y+w.r>=floor){w.y=floor-w.r;w.vy=0;w.vx=0;w.settled=true}}else{const here=obsidianProfile[wi],left=wi>0?obsidianProfile[wi-1]:-Infinity,right=wi<obsidianProfile.length-1?obsidianProfile[wi+1]:-Infinity,dropLeft=left-here,dropRight=right-here,flow=Math.min(.8,.08+Math.sqrt(w.mass)*.018);if(dropLeft>1.2&&dropLeft>=dropRight){w.vx=-Math.max(w.vx,flow);w.settled=false}else if(dropRight>1.2){w.vx=Math.max(w.vx,flow);w.settled=false}}}
+ // Detritus that falls through the lower atmosphere condenses directly into water.
+ // This transition is altitude-triggered, not gated on an unrelated lava-rise event.
+ const condensationLevel=worldH*.72;
+ for(const d of dots){if(d.dead||d.y<condensationLevel||water.length>=120)continue;
+  const mass=d.mass+Math.max(.35,d.moisture||0);
+  water.push({x:d.x,y:d.y,vx:d.vx*d.mass/mass,vy:Math.max(.12,d.vy*d.mass/mass),r:Math.sqrt(mass)*1.2,mass,energy:d.energy*d.mass,age:0,settled:false});
+  d.dead=true;
+ }
+ // Condensed water falls under gravity. Direct contact with molten lava quenches it:
+ // the lava mass becomes a new obsidian patch, while the water is returned to vapour.
+ for(const w of water){if(w.dead)continue;w.age+=dt;
+  let quenched=false;
+  for(const l of lava){if(l.dead)continue;const dx=w.x-l.x,dy=w.y-l.y,rr=w.r+l.r;
+   if(dx*dx+dy*dy<=rr*rr){
+    const lavaMass=Math.max(0,l.mass??l.r*l.r),wi=clamp(Math.floor(l.x/12),0,obsidianProfile.length-1);
+    if(lavaMass>0){const patchDepth=Math.max(2,Math.sqrt(lavaMass)*.9),surface=Math.max(0,l.y-l.r*.35);obsidianProfile[wi]=Math.min(obsidianProfile[wi],surface);obsidianMass+=lavaMass;}
+    magmaMass=Math.max(0,magmaMass-lavaMass);l.mass=0;l.r=0;l.heat=0;l.dead=true;
+    vapourMass+=(w.mass||0);vapourEnergy+=(w.energy||0);w.mass=0;w.r=0;w.dead=true;quenched=true;break;
+   }
+  }
+  if(quenched)continue;
+  const minX=Math.min(w.r,worldW/2),maxX=Math.max(worldW-w.r,worldW/2),minY=Math.min(w.r,worldH/2);
+  if(w.x<minX){w.x=minX;w.vx=Math.abs(w.vx)*.25}else if(w.x>maxX){w.x=maxX;w.vx=-Math.abs(w.vx)*.25}
+  if(w.y<minY){w.y=minY;w.vy=Math.abs(w.vy)*.25}
+  const wi=clamp(Math.floor(w.x/12),0,obsidianProfile.length-1),floor=surfaceAt(w.x);
+  if(!w.settled){if(!fixtureIsolated){w.vx+=Math.sin(w.y*.006+time*.41)*.014*.12;w.vy+=Math.cos(w.x*.004+time*.29)*.004*.08}
+   w.vy=Math.min(1.8,w.vy+(fixtureIsolated?0:.0022));w.vx*=fixtureIsolated?1:.985;w.x+=w.vx;w.y+=w.vy;
+   if(w.x<minX){w.x=minX;w.vx=Math.abs(w.vx)*.25}else if(w.x>maxX){w.x=maxX;w.vx=-Math.abs(w.vx)*.25}
+   if(w.y<minY){w.y=minY;w.vy=Math.abs(w.vy)*.25}
+   if(w.y+w.r>=floor){w.y=floor-w.r;w.vy=0;w.vx=0;w.settled=true}
+  }else{const here=obsidianProfile[wi],left=wi>0?obsidianProfile[wi-1]:-Infinity,right=wi<obsidianProfile.length-1?obsidianProfile[wi+1]:-Infinity,dropLeft=left-here,dropRight=right-here,flow=Math.min(.8,.08+Math.sqrt(w.mass)*.018);
+   if(dropLeft>1.2&&dropLeft>=dropRight){w.vx=-Math.max(w.vx,flow);w.settled=false}else if(dropRight>1.2){w.vx=Math.max(w.vx,flow);w.settled=false}
+  }
+ }
+ lava=lava.filter(l=>!l.dead&&(l.mass??l.r*l.r)>.01);
  // Water slowly weathers obsidian. Mineral fragments are transported and later
  // either incorporated by aggregates or redeposited into the crust.
  mineralTimer+=dt;const weatheringWater=water.find(q=>q.settled),weatheringRate=weatheringWater?clamp(weatheringWater.mass/4,.25,3):0,weatheringThreshold=weatheringRate>0?6/weatheringRate:Infinity;if(mineralTimer>=weatheringThreshold&&mineralDust.length<36){const w=weatheringWater;if(w){mineralTimer=0;const wi=clamp(Math.floor(w.x/12),0,obsidianProfile.length-1);if(obsidianProfile[wi]<worldH+30&&obsidianMass>=.4){obsidianProfile[wi]+=1;obsidianMass-=.4;mineralDust.push({x:w.x,y:w.y-1,vx:(rand()-.5)*.12,vy:-.08,r:.8,mass:.4,age:0,dead:false})}}}
