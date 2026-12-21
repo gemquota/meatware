@@ -1,0 +1,11 @@
+# Meatware 0.0.19 — Unified Primordial Ecology
+
+- Promote Abyssal Garden to the primary Meatware experience.
+- Preserve the primordial dots-and-lava engine as a separate diagnostic page.
+- Replenish upper-atmosphere detritus continuously at a bounded rate.
+- Mark failed accretors, prevent their merger, strengthen their descent, and condense them into individual rain droplets in the lower atmosphere.
+- Keep minimum downward gravity above maximum mutual attraction.
+- Start the lava reservoir at 5% of world depth and expose lava depth and obsidian-column diagnostics.
+- Close the rain, ocean, lava-quenching, obsidian, soil, plant, fauna, and subterranean ecology loops.
+- Add Restart, Chaos, and Reset lifecycle controls.
+- Advance checkpoint schema to v7 while retaining legacy checkpoint migration.
