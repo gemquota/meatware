@@ -90,7 +90,7 @@ function physics(dt){
   const windX=fixtureIsolated?0:Math.sin(d.y*.006+time*.41)*.014+Math.sin(d.x*.003-time*.23)*.009,windY=fixtureIsolated?0:Math.cos(d.x*.004+time*.29)*.004;
   const gliding=d.units>=110,windSense=d.units>=80,thermalSense=d.units>=45;
   const airDensity=d._airDensity,buoyancy=fixtureIsolated?0:(.010+thermal*(thermalSense?(.026*d.genes.sensing):.014))*airDensity/Math.sqrt(Math.max(1,d.units))*(gliding?1.28:1)*(d.accretionFailed?.015:1);
-  const airResponse=airDensity/Math.sqrt(Math.max(1,d.units));const plumeResponse=thermalSense?1.4:1;d.vx+=(windX+plumeX*plumeResponse)*(windSense?1.65:1)*airResponse;d.vy+=g*(d.accretionFailed?3:1)-buoyancy+windY+plumeY*plumeResponse*airResponse;const drag=1-.003/Math.sqrt(Math.max(1,d.units));d.vx*=gliding?1-.0008/Math.sqrt(d.units):drag;d.vy*=gliding?1-.002/Math.sqrt(d.units):drag;
+  const airResponse=airDensity/Math.sqrt(Math.max(1,d.units));const plumeResponse=thermalSense?1.4:1;d.vx+=(windX+plumeX*plumeResponse)*(windSense?1.65:1)*airResponse;d.vy+=g*(d.accretionFailed?3:1)-buoyancy+windY+plumeY*plumeResponse*airResponse;const drag=1-.003/Math.sqrt(Math.max(1,d.units));d.vx*=gliding?1-.0008/Math.sqrt(d.units):drag;d.vy*=gliding?1-.002/Math.sqrt(d.units):drag;if(d.accretionFailed)d.vy=Math.max(d.vy,.25);
   const tier=d.units>=20?2:d.units>=10?1:0;
   if(!fixtureIsolated&&tier>0&&d.jetCooldown<=0&&d.energy>.08&&(d.vy>.12||d.y>worldH*.78||(windSense&&Math.abs(d.vx)>.8))){
    const overdrive=d.units>=150&&d.energy>.72&&d.vy>.2?1.55:1;
