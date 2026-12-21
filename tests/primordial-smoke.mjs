@@ -325,7 +325,7 @@ try {
     isolated: true, dots: [], lava: [],
     water: [{ x: 180, y: 100, vx: 0, vy: 0, r: 2, mass: 4, energy: 0.4, age: 2, settled: true }]
   }));
-  await page.evaluate(() => window.MeatwarePrimordial.advance(1200));
+  await page.evaluate(() => window.MeatwarePrimordial.advance(600));
   const spreadPool = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
   assert.ok(spreadPool.waterPositions[0].spread > 2.5, "settled water must spread laterally instead of remaining a round bead");
   assert.ok(spreadPool.waterPositions[0].depth < 1, "a pooled liquid body must flatten as it spreads");
