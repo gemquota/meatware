@@ -385,8 +385,8 @@ try {
   await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
     isolated: false, geothermalEnergy: 0,
     dots: [
-      { x: 100, y: 400, r: 2, units: 1, vx: 0, vy: 0 },
-      { x: 300, y: 400, r: 20, units: 100, vx: 0, vy: 0 }
+      { x: 100, y: 100, r: 2, units: 1, vx: 0, vy: 0 },
+      { x: 300, y: 100, r: 20, units: 100, vx: 0, vy: 0 }
     ],
     lava: []
   }));
