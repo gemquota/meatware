@@ -168,7 +168,7 @@ function physics(dt){
    if(dropLeft>1.2&&dropLeft>=dropRight){w.vx=-Math.max(w.vx,flow);w.settled=false}else if(dropRight>1.2){w.vx=Math.max(w.vx,flow);w.settled=false}
   }
  }
- lava=lava.filter(l=>!l.dead&&(l.mass??l.r*l.r)>.01);
+ lava=lava.filter(l=>!l.dead&&(l.mass??l.r*l.r)>0);
  // Water slowly weathers obsidian. Mineral fragments are transported and later
  // either incorporated by aggregates or redeposited into the crust.
  mineralTimer+=dt;const weatheringWater=water.find(q=>q.settled),weatheringRate=weatheringWater?clamp(weatheringWater.mass/4,.25,3):0,weatheringThreshold=weatheringRate>0?6/weatheringRate:Infinity;if(mineralTimer>=weatheringThreshold&&mineralDust.length<36){const w=weatheringWater;if(w){mineralTimer=0;const wi=clamp(Math.floor(w.x/12),0,obsidianProfile.length-1);if(obsidianProfile[wi]<worldH+30&&obsidianMass>=.4){obsidianProfile[wi]+=1;obsidianMass-=.4;mineralDust.push({x:w.x,y:w.y-1,vx:(rand()-.5)*.12,vy:-.08,r:.8,mass:.4,age:0,dead:false})}}}
