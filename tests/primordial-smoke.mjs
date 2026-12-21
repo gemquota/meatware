@@ -329,7 +329,7 @@ try {
   const spreadPool = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
   assert.ok(spreadPool.waterPositions[0].spread > 2.5, "settled water must spread laterally instead of remaining a round bead");
   assert.ok(spreadPool.waterPositions[0].depth < 1, "a pooled liquid body must flatten as it spreads");
-  assert.ok(Math.abs(spreadPool.waterMass - spreadSource.waterMass) < 1e-9, "water spreading must conserve liquid mass");
+  assert.ok(Math.abs(spreadPool.waterMass - spreadSource.waterMass) < 1e-9, `water spreading must conserve liquid mass: ${JSON.stringify({before:spreadSource.waterMass,after:spreadPool.waterMass,positions:spreadPool.waterPositions,vapour:spreadPool.vapourMass,tick:spreadPool.tick})}`);
 
   // Settled water pools merge with mass-weighted velocity and additive stored energy.
   const poolSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
