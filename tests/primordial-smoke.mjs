@@ -307,7 +307,7 @@ try {
   // Surface runoff follows a lower-elevation channel rather than climbing the crust.
   const runoffSource = await page.evaluate(() => {
     const profile = Array(320).fill(700);
-    profile[88] = 720;
+    profile[81] = 720;
     return window.MeatwarePrimordial.loadFixture({
       isolated: true, dots: [], lava: [],
       obsidianProfile: profile,
