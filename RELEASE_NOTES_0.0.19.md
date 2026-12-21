@@ -17,3 +17,4 @@
 - Preserve the legacy thermal-plume response in the archived primordial engine.
 - Make the ecology smoke test assert actual plant establishment without overfitting to stochastic population counts.
 - Preserve moisture-triggered airborne condensation and momentum transfer in the archived primordial build.
+- Align legacy population assertions with expected particle loss through accretion.
