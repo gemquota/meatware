@@ -364,6 +364,7 @@ try {
   }));
   await page.locator("#step").click();
   const densityProfile = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  console.log("Atmosphere density fixture", JSON.stringify({density:densityProfile.airDensityByDot,positions:densityProfile.poolPositions.dots,meanY:densityProfile.meanY}));
   assert.ok(densityProfile.airDensityByDot[0] < densityProfile.airDensityByDot[1], "air density should decrease with altitude (higher screen position is higher altitude)");
 
   // Small detritus is advected more strongly than a massive aggregate in the same air field.
