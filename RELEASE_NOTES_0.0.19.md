@@ -9,3 +9,4 @@
 - Close the rain, ocean, lava-quenching, obsidian, soil, plant, fauna, and subterranean ecology loops.
 - Add Restart, Chaos, and Reset lifecycle controls.
 - Advance checkpoint schema to v7 while retaining legacy checkpoint migration.
+- Tune early soil recruitment and preserve the final mass of evaporating lava remnants.
