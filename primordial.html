@@ -76,9 +76,9 @@ function physics(dt){
  // Pass 1: attraction only. Positions stay fixed while this broadphase is traversed.
  let grid=buildGrid(dots);const G=fixtureIsolated?0:.003,soft2=144,range2=260*260;
  const reach=Math.ceil(260/cell);
- for(let i=0;i<dots.length;i++){const a=dots[i],cx=Math.floor(a.x/cell),cy=Math.floor(a.y/cell);
+ for(let i=0;i<dots.length;i++){const a=dots[i];if(a.accretionFailed)continue;const cx=Math.floor(a.x/cell),cy=Math.floor(a.y/cell);
   for(let yy=-reach;yy<=reach;yy++)for(let xx=-reach;xx<=reach;xx++){const bucket=grid.get((cx+xx)+':'+(cy+yy));if(!bucket)continue;
-   for(const j of bucket){if(j<=i)continue;const b=dots[j],dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy;if(d2>range2||d2<.0001)continue;
+   for(const j of bucket){if(j<=i)continue;const b=dots[j];if(b.accretionFailed)continue;const dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy;if(d2>range2||d2<.0001)continue;
     const inv=1/Math.sqrt(d2+soft2),f=G*attraction*a.mass*b.mass*inv*inv*inv;
     a.vx+=f*dx/a.mass;a.vy+=f*dy/a.mass;b.vx-=f*dx/b.mass;b.vy-=f*dy/b.mass;
    }
