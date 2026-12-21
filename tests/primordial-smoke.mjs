@@ -306,8 +306,8 @@ try {
 
   // Surface runoff follows a lower-elevation channel rather than climbing the crust.
   const runoffSource = await page.evaluate(() => {
-    const profile = Array(40).fill(700);
-    profile[11] = 720;
+    const profile = Array(320).fill(700);
+    profile[88] = 720;
     return window.MeatwarePrimordial.loadFixture({
       isolated: true, dots: [], lava: [],
       obsidianProfile: profile,
@@ -319,6 +319,17 @@ try {
   assert.equal(runoff.waterPositions[0].settled, false, "runoff should leave its former pool while moving downslope");
   assert.ok(runoff.waterPositions[0].vx > 0, "downslope flow should impart persistent horizontal velocity");
   assert.ok(Math.abs(runoff.waterMass - runoffSource.waterMass) < 1e-9, "runoff must conserve water mass");
+
+  // A settled liquid body spreads laterally into a shallow pool without losing mass.
+  const spreadSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true, dots: [], lava: [],
+    water: [{ x: 180, y: 100, vx: 0, vy: 0, r: 2, mass: 4, energy: 0.4, age: 2, settled: true }]
+  }));
+  await page.evaluate(() => window.MeatwarePrimordial.advance(1200));
+  const spreadPool = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.ok(spreadPool.waterPositions[0].spread > 2.5, "settled water must spread laterally instead of remaining a round bead");
+  assert.ok(spreadPool.waterPositions[0].depth < 1, "a pooled liquid body must flatten as it spreads");
+  assert.ok(Math.abs(spreadPool.waterMass - spreadSource.waterMass) < 1e-9, "water spreading must conserve liquid mass");
 
   // Settled water pools merge with mass-weighted velocity and additive stored energy.
   const poolSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
@@ -590,7 +601,7 @@ try {
   assert.ok(Math.abs(mineralRedeposition.trackedMatterMass - redepositSource.trackedMatterMass) < 1e-9, "redeposition must conserve tracked matter");
 
   const bareSubstrateSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
-    isolated: true, obsidianMass: 0, obsidianProfile: Array(34).fill(884),
+    isolated: true, obsidianMass: 0, obsidianProfile: Array(272).fill(884),
     mineralDust: [{ x: 100, y: 840, r: 1, mass: 0.4, vx: 0, vy: 10 }],
     dots: [], lava: []
   }));
@@ -666,7 +677,7 @@ try {
     water: [{ x: 150, y: 680, r: 2, mass: 4, vx: 0.1, vy: 0, energy: 0.2 }],
     biomatter: [{ x: 180, y: 700, r: 2, mass: 4, vx: 0, vy: 0, energy: 0.2 }],
     mineralDust: [{ x: 220, y: 720, r: 1, mass: 1, vx: 0.1, vy: 0 }],
-    obsidianProfile: Array(34).fill(700),
+    obsidianProfile: Array(272).fill(700),
     obsidianMass: 10,
     magmaMass: 20,
     lavaSurface: 760
@@ -676,7 +687,7 @@ try {
   const rotated = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
   assert.equal(rotated.width, 844);
   assert.equal(rotated.height, 390);
-  assert.equal(rotated.profileCells, Math.ceil(844 / 12) + 1, "terrain profile must be resampled to the new world width");
+  assert.equal(rotated.profileCells, Math.ceil(844 / 1.5) + 1, "terrain profile must be resampled to the new world width");
   assert.ok(Math.abs(rotated.lavaSurface / rotated.height - resizeSource.lavaSurface / resizeSource.height) < 1e-9, "lava surface must preserve its relative depth through resize");
   assert.ok(Math.abs(rotated.trackedMatterMass - resizeSource.trackedMatterMass) < 1e-9, "viewport resize must not create or destroy matter");
   assert.ok(Math.abs(rotated.trackedEnergy - resizeSource.trackedEnergy) < 1e-9, "viewport resize must not create or destroy energy");
@@ -687,8 +698,8 @@ try {
   }
   assert.equal(rotated.water, 1);
   assert.equal(rotated.biomatter, 1);
-  assert.equal(rotated.geology.soilThickness.length, Math.ceil(844 / 12) + 1);
-  assert.equal(rotated.geology.sedimentThickness.length, Math.ceil(844 / 12) + 1);
+  assert.equal(rotated.geology.soilThickness.length, Math.ceil(844 / 1.5) + 1);
+  assert.equal(rotated.geology.sedimentThickness.length, Math.ceil(844 / 1.5) + 1);
   assert.equal(rotated.mineralDustPositions.length, 1);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForFunction(() => window.MeatwarePrimordial.snapshot().width === 390 && window.MeatwarePrimordial.snapshot().height === 844);
