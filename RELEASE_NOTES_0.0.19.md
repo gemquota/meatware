@@ -13,3 +13,4 @@
 - Keep the full world visible at startup while allowing bounded camera zoom-in for inspection.
 - Add diagnostic coverage for atmospheric density and the retained primordial physics page.
 - Verify the atmospheric density gradient independently of particle motion.
+- Seed the lava front uniformly at exactly five percent before its fixed-rate rise.
