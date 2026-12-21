@@ -145,6 +145,14 @@ try {
   }));
   await page.locator("#step").click();
   assert.equal((await page.evaluate(() => window.MeatwarePrimordial.snapshot())).dots, 2, "failed accretors must not merge on contact");
+  await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: false,
+    dots: [{ x: 100, y: 100, r: 2, vx: 0, vy: 0, accretionFailed: true }],
+    lava: []
+  }));
+  await page.locator("#step").click();
+  const failedFall = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.ok(failedFall.dotVelocities[0].y > 0, "failed accretors must descend even with the gravity slider at zero");
 
   // Condensation must transfer the entire detritus mass into the water pool.
   const waterSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
