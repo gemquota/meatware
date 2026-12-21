@@ -23,6 +23,8 @@ try {
   assert.equal(Number((await page.locator("#energyTotal").textContent()).trim()), Number(initial.trackedEnergy.toFixed(1)), "energy ledger should be visible in the HUD");
   assert.equal((await page.locator("#ecologyPools").textContent()).trim(), "0/0/0", "opening HUD should show empty secondary ecology pools");
   assert.ok(initial.dots >= 150 && initial.dots <= 180, "seeded dot population should be present and may have begun accreting");
+  assert.ok(initial.gravityAcceleration > initial.attractionStrength, "downward gravity must dominate the mutual-attraction coefficient");
+  assert.ok(initial.accretionFailed > 0 && initial.accretionFailed < initial.dots, "a minority of initial detritus must be marked as failed accretors");
   assert.ok(initial.lava >= 14, "initial lava eruption should be present");
   assert.ok([initial.minX, initial.maxX, initial.minY, initial.maxY, initial.meanY].every(Number.isFinite));
   assert.ok(initial.minX >= -0.01 && initial.minY >= -0.01, "particles must remain inside the world");
@@ -32,8 +34,9 @@ try {
   const moving = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
   assert.ok(moving.tick > initial.tick, "simulation ticks must advance");
   assert.ok(moving.dots > 0 && moving.lava > 0, "both materials must remain active");
-  assert.ok(Math.abs(moving.trackedMatterMass - initial.trackedMatterMass) < 1e-6, "early atmospheric evaporation and moisture uptake must conserve tracked matter");
-  assert.ok(Math.abs(moving.trackedEnergy - initial.trackedEnergy) < 1e-6, "passive energy harvesting and lava contact must conserve the tracked energy budget");
+  assert.ok(moving.detritusSpawned > initial.detritusSpawned, "detritus must continue spawning after startup");
+  assert.ok(Math.abs((moving.trackedMatterMass - initial.trackedMatterMass) - (moving.detritusSpawnedMass - initial.detritusSpawnedMass)) < 1e-6, "continuous spawning must be the only source of early matter increase");
+  assert.ok(Math.abs((moving.trackedEnergy - initial.trackedEnergy) - (moving.detritusSpawnedEnergy - initial.detritusSpawnedEnergy)) < 1e-6, "new detritus must bring accounted energy into the system");
   assert.ok(moving.minX >= 0 && moving.minY >= 0 && moving.maxX <= moving.width && moving.maxY <= moving.height, "moving particles must remain inside the world");
 
   const lavaBeforeManualEruption = moving.lava;
@@ -74,7 +77,12 @@ try {
   assert.equal(seededA.lava, 14);
   assert.deepEqual(seededA.atmosphere.layers, ["troposphere", "stratosphere", "mesosphere", "thermosphere", "exosphere"], "the atmospheric model must expose the five physical layers");
   assert.ok(seededA.atmosphere.spawnBandTop > 0 && seededA.atmosphere.spawnBandTop < seededA.height, "the upper-atmosphere spawn boundary must come from the atmospheric profile");
+  assert.ok(seededA.gravityAcceleration > seededA.attractionStrength, "gravity must remain stronger than attraction at default settings");
   assert.ok(seededA.poolPositions.dots.length === 180 && seededA.poolPositions.dots.every(dot => dot.y >= 0 && dot.y <= seededA.atmosphere.spawnBandTop), "initial detritus must spawn in the upper third of the model-defined upper atmosphere");
+  const flux = await page.evaluate(() => window.MeatwarePrimordial.advance(600));
+  assert.ok(flux.detritusSpawned >= 15, "detritus must spawn continuously during the simulation");
+  assert.ok(flux.detritusFailedSpawned > 0, "some spawned detritus must fail to accrete");
+  assert.ok(flux.water > 0, "failed detritus must descend into the condensation zone and become water droplets");
   const seededB = await page.evaluate(() => window.MeatwarePrimordial.reset(123456, true));
   assert.equal(seededB.stateHash, seededA.stateHash, "reset with the same seed must reproduce identical dot and lava states");
   const differentSeed = await page.evaluate(() => window.MeatwarePrimordial.reset(654321, true));
@@ -126,6 +134,15 @@ try {
   assert.equal(mergeAfter.dots, 1, "slow overlapping bodies should accrete");
   assert.ok(Math.abs(mergeAfter.totalMass - mergeBefore.totalMass) < 1e-9, "accretion must conserve total dot mass");
   assert.ok(Math.abs(mergeAfter.momentumX - mergeBefore.momentumX) < 0.01, "mass-weighted accretion must conserve horizontal momentum");
+
+  // A failed accretor must remain independent when it collides with another particle.
+  await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
+    isolated: true,
+    dots: [{ x: 100, y: 120, r: 2, vx: 0.2, vy: 0, accretionFailed: true }, { x: 102, y: 120, r: 2, vx: -0.2, vy: 0 }],
+    lava: []
+  }));
+  await page.locator("#step").click();
+  assert.equal((await page.evaluate(() => window.MeatwarePrimordial.snapshot())).dots, 2, "failed accretors must not merge on contact");
 
   // Condensation must transfer the entire detritus mass into the water pool.
   const waterSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
