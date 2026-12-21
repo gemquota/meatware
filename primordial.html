@@ -156,8 +156,8 @@ function physics(dt){
  // the lava mass becomes a new obsidian patch, while the water is returned to vapour.
  for(const w of water){if(w.dead)continue;w.age+=dt;
   let quenched=false;
-  for(const l of lava){if(l.dead)continue;const dx=w.x-l.x,dy=w.y-l.y,rr=w.r+l.r;
-   if(dx*dx+dy*dy<=rr*rr){
+  for(const l of lava){if(l.dead)continue;const dx=w.x-l.x,dy=w.y-l.y,wx=w.settled?(w.spread||w.r):w.r,wy=w.settled?(w.depth||w.r):w.r;
+   if(dx*dx/((wx+l.r)**2)+dy*dy/((wy+l.r)**2)<=1){
     const lavaMass=Math.max(0,l.mass??l.r*l.r),wi=clamp(Math.floor(l.x/GEO_CELL),0,obsidianProfile.length-1);
     if(lavaMass>0){const surface=Math.max(0,l.y-l.r*.35);obsidianProfile[wi]=Math.min(obsidianProfile[wi],surface);obsidianMass+=lavaMass;}l.mass=0;l.r=0;l.heat=0;l.dead=true;
     vapourMass+=(w.mass||0);vapourEnergy+=(w.energy||0);w.mass=0;w.r=0;w.dead=true;quenched=true;break;
@@ -180,7 +180,7 @@ function physics(dt){
    if(w.x<minX){w.x=minX;w.vx=Math.abs(w.vx)*.25}else if(w.x>maxX){w.x=maxX;w.vx=-Math.abs(w.vx)*.25}
    if(w.y<minY){w.y=minY;w.vy=Math.abs(w.vy)*.25}
    if(w.y+w.r>=floor){w.settled=true;w.spread=Math.max(w.r,Math.sqrt(w.mass)*2.6);w.depth=Math.max(.15,w.mass/(2*w.spread));w.y=floor-w.depth;w.vy=0;w.vx=0}
-  }else{const grounded=Math.abs(w.y+(w.depth||w.r)-floor)<Math.max(2,(w.depth||w.r)*.2);w.spread=Math.min(Math.sqrt(w.mass)*4.2,Math.max(w.r,w.spread||w.r)+dt*Math.sqrt(w.mass)*.35);w.depth=Math.max(.15,w.mass/(2*w.spread));if(grounded)w.y=floor-w.depth;const here=obsidianProfile[wi],left=wi>0?obsidianProfile[wi-1]:-Infinity,right=wi<obsidianProfile.length-1?obsidianProfile[wi+1]:-Infinity,dropLeft=left-here,dropRight=right-here,flow=Math.min(.8,.08+Math.sqrt(w.mass)*.018);
+  }else{const grounded=Math.abs(w.y+(w.depth||w.r)-floor)<Math.max(2,(w.depth||w.r)*.2);w.spread=Math.min(Math.sqrt(w.mass)*4.2,Math.max(w.r,w.spread||w.r)+dt*Math.sqrt(w.mass)*.35);w.depth=Math.max(.15,w.mass/(2*w.spread));if(grounded)w.y=floor-w.depth;w.x=clamp(w.x,w.spread,Math.max(w.spread,worldW-w.spread));const here=obsidianProfile[wi],left=wi>0?obsidianProfile[wi-1]:-Infinity,right=wi<obsidianProfile.length-1?obsidianProfile[wi+1]:-Infinity,dropLeft=left-here,dropRight=right-here,flow=Math.min(.8,.08+Math.sqrt(w.mass)*.018);
    if(dropLeft>1.2&&dropLeft>=dropRight){w.vx=-Math.max(w.vx,flow);w.settled=false}else if(dropRight>1.2){w.vx=Math.max(w.vx,flow);w.settled=false}
   }
  }
