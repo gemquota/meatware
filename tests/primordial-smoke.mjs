@@ -8,7 +8,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
-  await page.goto(pathToFileURL(path.resolve("index.html")).href, { waitUntil: "load" });
+  await page.goto(pathToFileURL(path.resolve("primordial.html")).href, { waitUntil: "load" });
   try { await page.waitForFunction(() => window.MeatwarePrimordial?.snapshot().tick > 20, { timeout: 6000 }); } catch (error) { throw new Error("Primordial startup did not advance. Page errors: " + errors.join(" | ") + " | " + error.message); }
   const initial = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
   assert.equal(initial.water, 0, "startup must contain no water");
