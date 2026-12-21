@@ -56,6 +56,8 @@ try {
   await page.locator("#gravity").evaluate(el => { el.value = "0"; el.dispatchEvent(new Event("input", { bubbles: true })); });
   await page.locator("#attraction").evaluate(el => { el.value = "2"; el.dispatchEvent(new Event("input", { bubbles: true })); });
   await page.locator("#population").evaluate(el => { el.value = "400"; el.dispatchEvent(new Event("input", { bubbles: true })); });
+  const gravityFloor = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
+  assert.ok(gravityFloor.gravityAcceleration > gravityFloor.attractionStrength, "even minimum gravity must exceed maximum configured attraction");
   await page.locator("#reset").click();
   const reset = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
   assert.equal(reset.tick, 0);
