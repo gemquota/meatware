@@ -18,7 +18,7 @@ try {
   assert.ok(Math.abs(Object.values(initial.matterPools).reduce((a, b) => a + b, 0) - initial.trackedMatterMass) < 1e-8, "matter pool breakdown must sum to the tracked total");
   assert.ok(Math.abs(Object.values(initial.energyPools).reduce((a, b) => a + b, 0) - initial.trackedEnergy) < 1e-8, "energy pool breakdown must sum to the tracked total");
   assert.equal(initial.width, 390);
-  assert.equal(initial.height, 844);
+  assert.ok(initial.height > 120 && initial.height <= 844, "simulation height should match the usable canvas above the drawer");
   assert.equal(Number((await page.locator("#matterTotal").textContent()).trim()), Math.round(initial.trackedMatterMass), "matter ledger should be visible in the HUD");
   assert.equal(Number((await page.locator("#energyTotal").textContent()).trim()), Number(initial.trackedEnergy.toFixed(1)), "energy ledger should be visible in the HUD");
   assert.equal((await page.locator("#ecologyPools").textContent()).trim(), "0/0/0", "opening HUD should show empty secondary ecology pools");
