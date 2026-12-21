@@ -187,7 +187,7 @@ function updateMaterialCycle(rate=1){
   }else{d.vy=Math.min(1.1,d.vy+.0015*rate);d.y+=d.vy*rate;d.x=clamp(d.x+d.vx*.15*rate,2,w-2);if(d.y>=ground(d.x)-1||d.age>9000){bioMatter[terrainIndex(d.x)]+=d.mass*.55;d.dead=true}}
  }
  dots=dots.filter(d=>!d.dead&&!d.condensed);
- for(const r of raindrops){r.vy=Math.min(4.2,r.vy+.035*rate);r.x+=r.vx*rate;r.y+=r.vy*rate;if(r.y>=waterline()){bioMatter[terrainIndex(r.x)]+=(r.organicMass||0);oceanVolume+=r.volume*r.size*r.size;oceanLevel=Math.max(vh*1.42,vh*2.19-Math.min(vh*.72,oceanVolume*.00075));r.dead=true}}raindrops=raindrops.filter(r=>!r.dead);
+ for(const r of raindrops){r.vy=Math.min(4.2,r.vy+.035*rate);r.x+=r.vx*rate;r.y+=r.vy*rate;if(r.y>=waterline()){bioMatter[terrainIndex(r.x)]+=(r.organicMass||0);oceanVolume+=r.volume*r.size*r.size;oceanLevel=Math.max(vh*1.42,vh*2.19-Math.min(vh*.72,oceanVolume*vh*.00005));r.dead=true}}raindrops=raindrops.filter(r=>!r.dead);
  for(let i=0;i<bioMatter.length;i++)if(obsidian[i]&&bioMatter[i]>0){const deposited=Math.min(bioMatter[i],.045*rate);soilDepth[i]=Math.min(vh*.055,(soilDepth[i]||0)+deposited*.92);bioMatter[i]-=deposited}
  let lavaSum=0;for(let i=0;i<terrain.length;i++){if(!magmaReached[i]){lavaFront[i]-=vh*.00013*rate;if(lavaFront[i]<=terrain[i]){lavaFront[i]=terrain[i];magmaReached[i]=true}}lavaSum+=lavaFront[i]}lavaLevel=lavaSum/Math.max(1,lavaFront.length);
  for(const p of pressureCells){p.phase+=rate*(.0007+.00035*Math.sin(tick*.00019+p.phase));p.cooldown=Math.max(0,p.cooldown-rate);
