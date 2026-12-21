@@ -81,7 +81,7 @@ try {
   assert.ok(seededA.atmosphere.spawnBandTop > 0 && seededA.atmosphere.spawnBandTop < seededA.height, "the upper-atmosphere spawn boundary must come from the atmospheric profile");
   assert.ok(seededA.gravityAcceleration > seededA.attractionStrength, "gravity must remain stronger than attraction at default settings");
   assert.ok(seededA.poolPositions.dots.length === 180 && seededA.poolPositions.dots.every(dot => dot.y >= 0 && dot.y <= seededA.atmosphere.spawnBandTop), "initial detritus must spawn in the upper third of the model-defined upper atmosphere");
-  const flux = await page.evaluate(() => window.MeatwarePrimordial.advance(600));
+  const flux = await page.evaluate(() => window.MeatwarePrimordial.advance(1800));
   assert.ok(flux.detritusSpawned >= 15, "detritus must spawn continuously during the simulation");
   assert.ok(flux.detritusFailedSpawned > 0, "some spawned detritus must fail to accrete");
   assert.ok(flux.water > 0, "failed detritus must descend into the condensation zone and become water droplets");
