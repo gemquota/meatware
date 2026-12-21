@@ -131,7 +131,7 @@ function physics(dt){
  // Detritus that falls through the lower atmosphere condenses directly into water.
  // This transition is altitude-triggered, not gated on an unrelated lava-rise event.
  const condensationLevel=worldH*.72;
- for(const d of dots){if(d.dead||d.y<condensationLevel||water.length>=500)continue;
+ for(const d of dots){if(d.dead||(d.y<condensationLevel&&(d.moisture||0)<1.2)||water.length>=500)continue;
   const mass=d.mass+Math.max(.35,d.moisture||0);
   water.push({x:d.x,y:d.y,vx:d.vx*d.mass/mass,vy:Math.max(.12,d.vy*d.mass/mass),r:Math.sqrt(mass)*1.2,mass,energy:d.energy*d.mass,age:0,settled:false});
   d.dead=true;
