@@ -65,7 +65,7 @@ try{
  const zoomBefore=await abyss.evaluate(()=>window.MeatwareCamera.state.zoom);await abyss.mouse.wheel(0,-120);const zoomAfter=await abyss.evaluate(()=>window.MeatwareCamera.state.zoom);
  if(zoomAfter!==zoomBefore)throw new Error("Ordinary wheel scrolling should not zoom");
  await abyss.keyboard.down("Control");await abyss.mouse.wheel(0,-120);await abyss.keyboard.up("Control");const ctrlZoom=await abyss.evaluate(()=>window.MeatwareCamera.state.zoom);
- if(ctrlZoom!==zoomAfter||ctrlZoom>cameraCheck.maxZoom+1e-6)throw new Error("Fit zoom cap was exceeded: "+zoomAfter+" -> "+ctrlZoom);
+ if(!(ctrlZoom>zoomAfter)||ctrlZoom>cameraCheck.maxZoom+1e-6)throw new Error("Camera zoom-in or zoom ceiling failed: "+zoomAfter+" -> "+ctrlZoom+" (max "+cameraCheck.maxZoom+")");
  await abyss.evaluate(()=>window.MeatwareCamera.state.fit());
  await abyss.evaluate(()=>{document.getElementById("density").value="64";window.MeatwareDiagnostics.reset()});
  const overlap=await abyss.evaluate(()=>{const initial=window.MeatwareDiagnostics.collisionAudit();for(let i=0;i<12;i++)window.MeatwareDiagnostics.step();return{initial,after:window.MeatwareDiagnostics.collisionAudit()};});
