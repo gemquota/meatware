@@ -130,7 +130,7 @@ try {
   // Condensation must transfer the entire detritus mass into the water pool.
   const waterSource = await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
     isolated: true, lavaRiseStarted: true,
-    dots: [{ x: 140, y: 180, r: 2.5, vx: 0, vy: 0, moisture: 1.3 }],
+    dots: [{ x: 140, y: 700, r: 2.5, vx: 0, vy: 0, moisture: 1.3 }],
     lava: []
   }));
   await page.locator("#step").click();
