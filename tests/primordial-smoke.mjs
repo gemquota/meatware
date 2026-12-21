@@ -631,7 +631,7 @@ try {
     await page.locator("#pause").click();
     await page.waitForTimeout(target === 180 ? 700 : 1000);
     const sample = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
-    assert.ok(sample.dots >= 0 && sample.dots <= target, "population should remain bounded near the selected target during accretion");
+    assert.ok(sample.dots >= 0 && sample.dots <= Math.min(500, target + sample.detritusSpawned), "population should remain bounded by the initial target plus legitimately spawned detritus");
     assert.ok(sample.physicsSamples > 0 && Number.isFinite(sample.physicsAvgMs) && Number.isFinite(sample.physicsMaxMs), "physics timing diagnostics must be populated");
     assert.ok(Number.isFinite(sample.totalMass) && Number.isFinite(sample.momentumX) && Number.isFinite(sample.momentumY), "mass and momentum diagnostics must be finite");
     assert.ok(sample.physicsAvgMs < 10, `average physics step should stay below 10ms on the CI reference runner; target=${target}, measured=${sample.physicsAvgMs.toFixed(2)}ms`);
