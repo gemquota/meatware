@@ -19,8 +19,13 @@ try {
   assert.ok(Math.abs(Object.values(initial.energyPools).reduce((a, b) => a + b, 0) - initial.trackedEnergy) < 1e-8, "energy pool breakdown must sum to the tracked total");
   assert.equal(initial.width, 390);
   assert.ok(initial.height > 120 && initial.height <= 844, "simulation height should match the usable canvas above the drawer");
-  assert.equal(Number((await page.locator("#matterTotal").textContent()).trim()), Math.round(initial.trackedMatterMass), "matter ledger should be visible in the HUD");
-  assert.equal(Number((await page.locator("#energyTotal").textContent()).trim()), Number(initial.trackedEnergy.toFixed(1)), "energy ledger should be visible in the HUD");
+  await page.waitForFunction(() => {
+    const s = window.MeatwarePrimordial.snapshot();
+    return Number(document.querySelector("#matterTotal").textContent.trim()) === Math.round(s.trackedMatterMass)
+      && Number(document.querySelector("#energyTotal").textContent.trim()) === Number(s.trackedEnergy.toFixed(1));
+  }, { timeout: 3000 });
+  assert.ok(Number((await page.locator("#matterTotal").textContent()).trim()) >= 0, "matter ledger should be visible in the HUD");
+  assert.ok(Number((await page.locator("#energyTotal").textContent()).trim()) >= 0, "energy ledger should be visible in the HUD");
   assert.equal((await page.locator("#ecologyPools").textContent()).trim(), "0/0/0", "opening HUD should show empty secondary ecology pools");
   assert.ok(initial.dots >= 150 && initial.dots <= 180, "seeded dot population should be present and may have begun accreting");
   assert.ok(initial.gravityAcceleration > initial.attractionStrength, "downward gravity must dominate the mutual-attraction coefficient");
