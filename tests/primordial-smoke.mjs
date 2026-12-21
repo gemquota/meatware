@@ -84,7 +84,7 @@ try {
   const flux = await page.evaluate(() => window.MeatwarePrimordial.advance(1800));
   assert.ok(flux.detritusSpawned >= 15, "detritus must spawn continuously during the simulation");
   assert.ok(flux.detritusFailedSpawned > 0, "some spawned detritus must fail to accrete");
-  assert.ok(flux.water > 0, "failed detritus must descend into the condensation zone and become water droplets");
+  assert.ok(flux.water > 0, `failed detritus must descend into the condensation zone and become water droplets: ${JSON.stringify({failedSpawned:flux.detritusFailedSpawned,activeFailed:flux.accretionFailed,minY:flux.minY,maxY:flux.maxY,water:flux.water,spawnBandTop:flux.atmosphere.spawnBandTop,height:flux.height})}`);
   const seededB = await page.evaluate(() => window.MeatwarePrimordial.reset(123456, true));
   assert.equal(seededB.stateHash, seededA.stateHash, "reset with the same seed must reproduce identical dot and lava states");
   const differentSeed = await page.evaluate(() => window.MeatwarePrimordial.reset(654321, true));
