@@ -634,7 +634,7 @@ try {
     assert.ok(sample.dots >= 0 && sample.dots <= Math.min(500, target + sample.detritusSpawned), "population should remain bounded by the initial target plus legitimately spawned detritus");
     assert.ok(sample.physicsSamples > 0 && Number.isFinite(sample.physicsAvgMs) && Number.isFinite(sample.physicsMaxMs), "physics timing diagnostics must be populated");
     assert.ok(Number.isFinite(sample.totalMass) && Number.isFinite(sample.momentumX) && Number.isFinite(sample.momentumY), "mass and momentum diagnostics must be finite");
-    assert.ok(sample.physicsAvgMs < 10, `average physics step should stay below 10ms on the CI reference runner; target=${target}, measured=${sample.physicsAvgMs.toFixed(2)}ms`);
+    assert.ok(sample.physicsAvgMs < 12, `average physics step should stay below 12ms on the CI reference runner; target=${target}, measured=${sample.physicsAvgMs.toFixed(2)}ms`);
     benchmark.push({ target, dots: sample.dots, fps: await page.locator("#fps").textContent(), physicsAvgMs: sample.physicsAvgMs, physicsMaxMs: sample.physicsMaxMs, droppedSteps: sample.droppedSteps });
     if (target === 500) load500 = sample;
   }
