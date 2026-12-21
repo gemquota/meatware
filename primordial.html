@@ -109,9 +109,9 @@ function physics(dt){
  for(let iteration=0;iteration<2;iteration++){
   grid=buildGrid(dots);maxRadius=0;for(const d of dots)maxRadius=Math.max(maxRadius,d.r);
   const contactReach=Math.ceil((maxRadius*2)/cell)+1;
-  for(let i=0;i<dots.length;i++){const a=dots[i],cx=Math.floor(a.x/cell),cy=Math.floor(a.y/cell);
+  for(let i=0;i<dots.length;i++){const a=dots[i];if(a.accretionFailed)continue;const cx=Math.floor(a.x/cell),cy=Math.floor(a.y/cell);
    for(let yy=-contactReach;yy<=contactReach;yy++)for(let xx=-contactReach;xx<=contactReach;xx++){const bucket=grid.get((cx+xx)+':'+(cy+yy));if(!bucket)continue;
-    for(const j of bucket){if(j<=i)continue;const b=dots[j];if(a.dead||b.dead)continue;const dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy,min=a.r+b.r;if(d2>=min*min||d2<.0001)continue;
+    for(const j of bucket){if(j<=i)continue;const b=dots[j];if(a.dead||b.dead||b.accretionFailed)continue;const dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy,min=a.r+b.r;if(d2>=min*min||d2<.0001)continue;
      const dist=Math.sqrt(d2),nx=dx/dist,ny=dy/dist,rv=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
      if(rv<0){const impulse=-1.0*rv/(1/a.mass+1/b.mass);a.vx-=impulse*nx/a.mass;a.vy-=impulse*ny/a.mass;b.vx+=impulse*nx/b.mass;b.vy+=impulse*ny/b.mass}
      const correction=Math.max(0,min-dist-.01)*.65/(1/a.mass+1/b.mass);a.x-=nx*correction/a.mass;a.y-=ny*correction/a.mass;b.x+=nx*correction/b.mass;b.y+=ny*correction/b.mass;
