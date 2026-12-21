@@ -10,3 +10,4 @@
 - Add Restart, Chaos, and Reset lifecycle controls.
 - Advance checkpoint schema to v7 while retaining legacy checkpoint migration.
 - Tune early soil recruitment and preserve the final mass of evaporating lava remnants.
+- Keep the full world visible at startup while allowing bounded camera zoom-in for inspection.
