@@ -421,7 +421,7 @@ try {
   // Wind transports loose mineral grains, allowing sediment to circulate through the air.
   await page.evaluate(() => window.MeatwarePrimordial.loadFixture({
     isolated: false, dots: [], lava: [],
-    mineralDust: [{ x: 100, y: 400, r: 0.8, mass: 0.4, vx: 0, vy: 0 }]
+    mineralDust: [{ x: 100, y: 100, r: 0.8, mass: 0.4, vx: 0, vy: 0 }]
   }));
   await page.locator("#step").click();
   const airborneMineral = await page.evaluate(() => window.MeatwarePrimordial.snapshot());
