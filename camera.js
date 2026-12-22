@@ -1,9 +1,10 @@
 (()=>{"use strict";
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function create({canvas,getSize,getWorld,onTap,controls=true}){
+function create({canvas,getSize,getWorld,onTap,controls=true,maxZoom=8}){
  const state={x:0,y:0,zoom:1,minZoom:.04,maxZoom:1};
  const size=()=>{const v=getSize(),w=getWorld();return{vw:v.width,vh:v.height,ww:w.width,wh:w.height}};
- const zoomLimit=()=>{const{vw,vh,ww,wh}=size();return Math.max(.01,Math.min(vw/Math.max(1,ww),vh/Math.max(1,wh)))};
+ const fitZoom=()=>{const{vw,vh,ww,wh}=size();return Math.max(.01,Math.min(vw/Math.max(1,ww),vh/Math.max(1,wh)))};
+ const zoomLimit=()=>fitZoom()*Math.max(1,Number(maxZoom)||8);
  const clampView=()=>{const{vw,vh,ww,wh}=size();state.maxZoom=zoomLimit();state.zoom=clamp(state.zoom,state.minZoom,state.maxZoom);const maxX=Math.max(0,(ww-vw/state.zoom)/2),maxY=Math.max(0,(wh-vh/state.zoom)/2);state.x=clamp(state.x,-maxX,maxX);state.y=clamp(state.y,-maxY,maxY)};
  const local=e=>{const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
  const screenToWorld=(sx,sy)=>{const{vw,vh,ww,wh}=size();return{x:ww/2+state.x+(sx-vw/2)/state.zoom,y:wh/2+state.y+(sy-vh/2)/state.zoom}};
@@ -11,7 +12,7 @@ function create({canvas,getSize,getWorld,onTap,controls=true}){
  const keepAnchor=(world,sx,sy)=>{const{vw,vh,ww,wh}=size();state.x=world.x-ww/2-(sx-vw/2)/state.zoom;state.y=world.y-wh/2-(sy-vh/2)/state.zoom;clampView()};
  const zoomAt=(z,sx,sy)=>{const p=screenToWorld(sx,sy);state.zoom=clamp(z,state.minZoom,zoomLimit());keepAnchor(p,sx,sy)};
  const pan=(dx,dy)=>{state.x-=dx/state.zoom;state.y-=dy/state.zoom;clampView()};
- const fit=()=>{const{vw,vh,ww,wh}=size();state.maxZoom=zoomLimit();state.zoom=clamp(Math.min(vw/ww,vh/wh),state.minZoom,state.maxZoom);state.x=state.y=0;clampView()};
+ const fit=()=>{state.maxZoom=zoomLimit();state.zoom=clamp(fitZoom(),state.minZoom,state.maxZoom);state.x=state.y=0;clampView()};
  const reset=()=>{fit()};
  const apply=(ctx,dpr,vw,vh)=>{const{ww,wh}=size();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.translate(vw/2,vh/2);ctx.scale(state.zoom,state.zoom);ctx.translate(-ww/2-state.x,-wh/2-state.y)};
  const pointers=new Map();let gesture=null;
