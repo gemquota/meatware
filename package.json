@@ -1,0 +1,19 @@
+{
+  "name": "meatware",
+  "version": "0.0.19",
+  "private": true,
+  "type": "module",
+  "description": "Explicit compositional substrate and primordial material ecology workbench",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node scripts/check-inline-js.mjs && node --check server.js && node --check camera.js && node --check workbench-state.js && node --check app.js && node --check modular.js && node --check macrobiome.js && node --check controls.js && node --check platonic.js",
+    "lint": "node scripts/check-inline-js.mjs && node --check server.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
